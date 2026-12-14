@@ -6,10 +6,14 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#060e1b">
 <title>Painel Foco · Rotina</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<link rel="stylesheet" href="tailwind.css">
 <style>
     :root{
         --bg:#060e1b; --sidebar:#0a1628; --card:#0d1e35; --card2:#091525;
@@ -96,7 +100,7 @@
             <button onclick="mudarAba('hoje')" id="btn-hoje" class="nav-btn active"><span class="icon">📅</span> Meu Dia</button>
             <button onclick="mudarAba('modelos')" id="btn-modelos" class="nav-btn"><span class="icon">🧩</span> Rotinas-modelo</button>
 
-            <div class="nav-section">Em breve</div>
+            <div class="nav-section">Controle</div>
             <button onclick="mudarAba('financas')" id="btn-financas" class="nav-btn"><span class="icon">🏦</span> Finanças</button>
             <button onclick="mudarAba('saude')" id="btn-saude" class="nav-btn"><span class="icon">🏋️</span> Saúde</button>
 
@@ -294,7 +298,7 @@
         </div>
     </div>
 
-    <!-- ════════ ABA: FINANÇAS (placeholder) ════════ -->
+    <!-- ════════ ABA: FINANÇAS ════════ -->
     <div id="aba-financas" class="tab-content space-y-5">
 
         <!-- Painel do mês -->
@@ -483,7 +487,7 @@
         </div>
     </div>
 
-    <!-- ════════ ABA: SAÚDE (placeholder) ════════ -->
+    <!-- ════════ ABA: SAÚDE ════════ -->
     <div id="aba-saude" class="tab-content space-y-5">
 
         <!-- Treino do dia -->
@@ -599,7 +603,7 @@
             <div class="flex flex-col sm:flex-row gap-2">
                 <button onclick="gerarBackup()" class="btn-ghost flex-1 py-2.5">⬇ Baixar backup</button>
                 <label class="btn-ghost flex-1 py-2.5 text-center cursor-pointer">⬆ Restaurar
-                    <input type="file" accept="application/json" onchange="puxarBackup(event)" style="display:none">
+                    <input type="file" accept="application/json,.json" onchange="puxarBackup(event)" style="display:none">
                 </label>
             </div>
             <p class="text-[11px] text-slate-600">Dados guardados localmente sob o nome <code>pf2</code> (separado do seu app antigo).</p>
@@ -616,6 +620,7 @@
     <div id="mini-modal-box">
         <p id="mini-modal-label" class="font-bold text-slate-100 text-sm mb-3"></p>
         <input id="mini-modal-input" class="input-base" style="display:none" onkeypress="if(event.key==='Enter')miniModalConfirm()">
+        <div id="mini-modal-opcoes" class="space-y-2" style="display:none; max-height:55vh; overflow-y:auto"></div>
         <div class="flex gap-2 mt-3">
             <button onclick="miniModalCancel()" style="flex:1; padding:.6rem; border-radius:.5rem; background:var(--card2); border:1px solid var(--border2); color:#64748b; cursor:pointer; font-size:.8rem">Cancelar</button>
             <button id="mini-modal-ok" onclick="miniModalConfirm()" style="flex:1; padding:.6rem; border-radius:.5rem; background:var(--accent2); border:none; color:#fff; cursor:pointer; font-size:.8rem; font-weight:600">Confirmar</button>
@@ -646,8 +651,6 @@
 /* ═══════════ ANTI-ZOOM iOS ═══════════ */
 (function(){
     ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
-    let ult=0;
-    document.addEventListener('touchend',e=>{const a=Date.now(); if(a-ult<=300)e.preventDefault(); ult=a;},{passive:false});
     document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
 })();
 
@@ -677,7 +680,8 @@ let estado={
     saude:{treinos:{},treinoFeito:{},refeicoes:[],refeicaoFeita:{},metas:{kcal:0,prot:0},aguaMeta:3000,agua:{},peso:[]},
     nome:'',
     suplementos:[],
-    bannerDispensado:''     // data em que o banner foi dispensado
+    bannerDispensado:'',    // data em que o banner foi dispensado
+    seeds:{}                // quais listas já receberam os exemplos iniciais
 };
 let appCarregando=true, editandoBlocoId=null, modeloSugeridoId=null;
 
@@ -687,6 +691,13 @@ function agoraMin(){const d=new Date(); return d.getHours()*60+d.getMinutes();}
 function horaParaMin(h){if(!h)return 0; const[a,b]=h.split(':').map(Number); return a*60+(b||0);}
 function uid(){return Date.now()+Math.floor(Math.random()*1000);}
 function escapeHTML(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');}
+// true se a lista já recebeu (ou não precisa de) exemplos; marca como semeada
+function jaSemeou(chave,tamanhoAtual){
+    if(!estado.seeds)estado.seeds={};
+    if(estado.seeds[chave])return true;
+    estado.seeds[chave]=true;
+    return tamanhoAtual>0;
+}
 function blocosHoje(){return estado.blocosPorDia[hoje()]||(estado.blocosPorDia[hoje()]=[]);}
 
 function toast(msg,tipo='ok'){
@@ -697,7 +708,14 @@ function toast(msg,tipo='ok'){
     setTimeout(()=>{el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300);},2600);
 }
 let _miniCb=null;
+function miniModalReset(){
+    document.getElementById('mini-modal-opcoes').style.display='none';
+    document.getElementById('mini-modal-opcoes').innerHTML='';
+    document.getElementById('mini-modal-ok').style.display='';
+    document.getElementById('mini-modal-ok').innerText='Confirmar';
+}
 function miniModalInput(label,tipo,cb){
+    miniModalReset();
     _miniCb=cb;
     document.getElementById('mini-modal-label').innerText=label;
     const inp=document.getElementById('mini-modal-input');
@@ -707,6 +725,7 @@ function miniModalInput(label,tipo,cb){
     setTimeout(()=>inp.focus(),100);
 }
 function miniModalConfirmar(pergunta,cb){
+    miniModalReset();
     _miniCb=cb;
     document.getElementById('mini-modal-label').innerText=pergunta;
     document.getElementById('mini-modal-input').style.display='none';
@@ -719,6 +738,22 @@ function miniModalConfirm(){
     const cb=_miniCb; _miniCb=null; if(cb)cb(val);
 }
 function miniModalCancel(){document.getElementById('mini-modal').classList.remove('show'); _miniCb=null;}
+// lista de opções tocáveis: opcoes=[{label,val}]
+function miniModalEscolher(label,opcoes,cb){
+    miniModalReset();
+    _miniCb=null;
+    document.getElementById('mini-modal-label').innerText=label;
+    document.getElementById('mini-modal-input').style.display='none';
+    document.getElementById('mini-modal-ok').style.display='none';
+    const box=document.getElementById('mini-modal-opcoes');
+    box.innerHTML=opcoes.map((o,i)=>`<button data-i="${i}" class="btn-ghost w-full text-left" style="padding:.7rem .9rem; font-size:.85rem">${escapeHTML(o.label)}</button>`).join('');
+    box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+        document.getElementById('mini-modal').classList.remove('show');
+        cb(opcoes[parseInt(b.dataset.i)].val);
+    }));
+    box.style.display='block';
+    document.getElementById('mini-modal').classList.add('show');
+}
 document.getElementById('mini-modal').addEventListener('click',e=>{if(e.target.id==='mini-modal')miniModalCancel();});
 
 /* ═══════════ NAVEGAÇÃO ═══════════ */
@@ -745,14 +780,13 @@ function toggleAddBloco(forcar){
     const f=document.getElementById('form-bloco');
     const abrir=forcar===true?true:!f.classList.contains('open');
     f.classList.toggle('open',abrir);
+    editandoBlocoId=null; // abrir/fechar pelo botão sempre sai do modo edição
     if(abrir){
-        if(!editandoBlocoId){
-            const d=new Date();
-            document.getElementById('bloco-hora').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-            document.getElementById('bloco-titulo').value='';
-            document.getElementById('bloco-cat').value='trabalho';
-            document.getElementById('btn-salvar-bloco').innerText='Adicionar';
-        }
+        const d=new Date();
+        document.getElementById('bloco-hora').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+        document.getElementById('bloco-titulo').value='';
+        document.getElementById('bloco-cat').value='trabalho';
+        document.getElementById('btn-salvar-bloco').innerText='Adicionar';
         document.getElementById('bloco-titulo').focus();
     }
 }
@@ -879,12 +913,9 @@ function abrirAplicarModelo(){
         miniModalConfirmar('Você ainda não tem rotinas-modelo. Criar uma agora?',()=>{mudarAba('modelos'); novoModelo();});
         return;
     }
-    const lista=estado.modelos.map((m,i)=>`${i+1}. ${m.emoji} ${m.nome} (${m.blocos.length})`).join('\n');
-    miniModalInput('Qual modelo aplicar a hoje? Digite o número:\n'+lista,'number',n=>{
-        const idx=parseInt(n)-1;
-        if(estado.modelos[idx])aplicarModeloHoje(estado.modelos[idx].id);
-        else toast('Número inválido.','aviso');
-    });
+    miniModalEscolher('Qual modelo aplicar a hoje?',
+        estado.modelos.map(m=>({label:`${m.emoji} ${m.nome} · ${m.blocos.length} bloco(s)`,val:m.id})),
+        id=>aplicarModeloHoje(id));
 }
 function renderModelos(){
     const cont=document.getElementById('lista-modelos');
@@ -977,6 +1008,7 @@ function removerHabito(id){
 }
 function streakHabito(h){
     let s=0; const d=new Date();
+    if(!h.historico.includes(hoje()))d.setDate(d.getDate()-1); // hoje ainda não marcado: sequência vem de ontem
     while(true){
         const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
         if(h.historico.includes(k)){s++; d.setDate(d.getDate()-1);} else break;
@@ -999,7 +1031,7 @@ function renderHabitos(){
 /* ═══════════ REMÉDIO & SUPLEMENTOS ═══════════ */
 function seedSuplementos(){
     if(!estado.suplementos)estado.suplementos=[];
-    if(estado.suplementos.length===0){
+    if(!jaSemeou('suplementos',estado.suplementos.length)){
         estado.suplementos=[{id:uid()+1,nome:'Remédio da manhã',historico:[]},{id:uid()+2,nome:'Creatina',historico:[]}];
     }
 }
@@ -1151,7 +1183,7 @@ function renderTarefas(){
 }
 
 /* ═══════════ TIMER FOCO ═══════════ */
-let timerInterval=null,timerSegundos=25*60,timerRodando=false,timerModo='foco';
+let timerInterval=null,timerSegundos=25*60,timerRodando=false,timerModo='foco',timerFim=0,timerAudio=null;
 function setModoTimer(modo){
     if(timerRodando)return;
     timerModo=modo; timerSegundos=MODOS_TIMER[modo].seg;
@@ -1164,28 +1196,50 @@ function setModoTimer(modo){
     atualizarDisplayTimer();
 }
 function atualizarDisplayTimer(){
-    const m=String(Math.floor(timerSegundos/60)).padStart(2,'0'), s=String(timerSegundos%60).padStart(2,'0');
+    const seg=Math.max(0,timerSegundos);
+    const m=String(Math.floor(seg/60)).padStart(2,'0'), s=String(seg%60).padStart(2,'0');
     const el=document.getElementById('timer-display'); if(el){el.innerText=`${m}:${s}`; el.style.color=MODOS_TIMER[timerModo].cor;}
     const lbl=document.getElementById('timer-label'); if(lbl)lbl.innerText=MODOS_TIMER[timerModo].label;
+    if(timerRodando)document.title=`${m}:${s} · Painel Foco`; else document.title='Painel Foco · Rotina';
+}
+function tickTimer(){
+    if(!timerRodando)return;
+    timerSegundos=Math.round((timerFim-Date.now())/1000);
+    if(timerSegundos<=0){concluirTimer(); return;}
+    atualizarDisplayTimer();
+}
+function concluirTimer(){
+    clearInterval(timerInterval); timerRodando=false;
+    timerSegundos=MODOS_TIMER[timerModo].seg; // pronto pra iniciar de novo
+    atualizarDisplayTimer();
+    const btn=document.getElementById('btn-timer-toggle'); if(btn){btn.innerText='▶ Iniciar'; btn.style.background='#be123c';}
+    try{
+        const ctx=timerAudio||new AudioContext(); if(ctx.state==='suspended')ctx.resume();
+        const osc=ctx.createOscillator(),g=ctx.createGain(); osc.connect(g); g.connect(ctx.destination); osc.frequency.value=880;
+        g.gain.setValueAtTime(.3,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+1); osc.start(); osc.stop(ctx.currentTime+1);
+    }catch(_){}
+    try{if(navigator.vibrate)navigator.vibrate([300,150,300]);}catch(_){}
+    toast('Tempo concluído! 🎯');
 }
 function toggleTimer(){
     const btn=document.getElementById('btn-timer-toggle');
-    if(timerRodando){clearInterval(timerInterval); timerRodando=false; if(btn){btn.innerText='▶ Continuar'; btn.style.background='#7f1d1d';}}
-    else{
+    if(timerRodando){
+        clearInterval(timerInterval); timerRodando=false;
+        timerSegundos=Math.max(0,Math.round((timerFim-Date.now())/1000));
+        atualizarDisplayTimer();
+        if(btn){btn.innerText='▶ Continuar'; btn.style.background='#7f1d1d';}
+    }else{
+        // cria o áudio no toque do usuário (iPhone só libera som assim)
+        try{ if(!timerAudio)timerAudio=new AudioContext(); if(timerAudio.state==='suspended')timerAudio.resume(); }catch(_){}
+        if(timerSegundos<=0)timerSegundos=MODOS_TIMER[timerModo].seg;
+        timerFim=Date.now()+timerSegundos*1000;
         timerRodando=true; if(btn){btn.innerText='⏸ Pausar'; btn.style.background='#be123c';}
-        timerInterval=setInterval(()=>{
-            timerSegundos--;
-            if(timerSegundos<=0){
-                clearInterval(timerInterval); timerRodando=false; timerSegundos=0; atualizarDisplayTimer();
-                if(btn){btn.innerText='▶ Iniciar'; btn.style.background='#be123c';}
-                try{const ctx=new AudioContext(),osc=ctx.createOscillator(),g=ctx.createGain(); osc.connect(g); g.connect(ctx.destination); osc.frequency.value=880; g.gain.setValueAtTime(.3,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+1); osc.start(); osc.stop(ctx.currentTime+1);}catch(_){}
-                toast('Tempo concluído! 🎯'); return;
-            }
-            atualizarDisplayTimer();
-        },1000);
+        clearInterval(timerInterval); timerInterval=setInterval(tickTimer,500);
     }
 }
 function resetTimer(){clearInterval(timerInterval); timerRodando=false; timerSegundos=MODOS_TIMER[timerModo].seg; const btn=document.getElementById('btn-timer-toggle'); if(btn){btn.innerText='▶ Iniciar'; btn.style.background='#be123c';} atualizarDisplayTimer();}
+// ao voltar pro app (tela desbloqueada), atualiza na hora
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickTimer();});
 
 /* ═══════════ PERSISTÊNCIA ═══════════ */
 function salvar(){
@@ -1196,8 +1250,11 @@ function salvar(){
 }
 function carregar(){
     const raw=localStorage.getItem(CHAVE_DADOS); if(!raw)return;
-    try{
-        const d=JSON.parse(raw);
+    try{ aplicarDados(JSON.parse(raw)); }catch(e){console.error('Falha ao carregar',e);}
+}
+// coloca um objeto de dados (localStorage ou backup) no estado, preenchendo o que faltar
+function aplicarDados(d){
+    {
         estado=Object.assign(estado,d);
         estado.blocosPorDia=d.blocosPorDia||{};
         estado.modelos=d.modelos||[];
@@ -1212,8 +1269,9 @@ function carregar(){
         if(!estado.financas.colchao)estado.financas.colchao={atual:0,meta:0};
         if(!estado.financas.plano)estado.financas.plano={vida:50,colchao:15,divida:25,viver:10,fase:1};
         estado.saude=Object.assign({treinos:{},treinoFeito:{},refeicoes:[],refeicaoFeita:{},metas:{kcal:0,prot:0},aguaMeta:3000,agua:{},peso:[]},d.saude||{});
+        estado.seeds=d.seeds||{};
         prunarDias();
-    }catch(e){console.error('Falha ao carregar',e);}
+    }
 }
 function prunarDias(){
     const limite=new Date(); limite.setDate(limite.getDate()-30);
@@ -1233,7 +1291,9 @@ function nomeMes(ref){const[a,m]=ref.split('-'); return ['jan','fev','mar','abr'
 function fin(){return estado.financas;}
 function finSeed(){
     const f=fin();
-    if(!f.contas||f.contas.length===0){
+    if(!f.contas)f.contas=[];
+    if(!f.envelopes)f.envelopes=[];
+    if(!jaSemeou('contas',f.contas.length)){
         f.contas=[
             {id:uid()+1,nome:'Mercado Pago',emoji:'🟦',saldo:0},
             {id:uid()+2,nome:'Banco Inter',emoji:'🟧',saldo:0},
@@ -1241,7 +1301,7 @@ function finSeed(){
             {id:uid()+4,nome:'Dinheiro',emoji:'💵',saldo:0}
         ];
     }
-    if(!f.envelopes||f.envelopes.length===0){
+    if(!jaSemeou('envelopes',f.envelopes.length)){
         f.envelopes=[
             {id:uid()+5,nome:'Fixos (aluguel, contas)',emoji:'🏠',limite:0,gasto:0},
             {id:uid()+6,nome:'Mercado',emoji:'🛒',limite:0,gasto:0},
@@ -1253,8 +1313,12 @@ function finSeed(){
     }
 }
 function patrimonio(){return fin().contas.reduce((s,c)=>s+(c.saldo||0),0);}
-function entrouMes(){return fin().movimentos.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor,0);}
-function saiuMes(){return fin().movimentos.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor,0);}
+function mesDe(ts){const d=new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function movsDoMes(ref){return fin().movimentos.filter(m=>mesDe(m.data)===ref);}
+function entrouMes(ref){return movsDoMes(ref||mesRef()).filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor,0);}
+function saiuMes(ref){return movsDoMes(ref||mesRef()).filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor,0);}
+// mês mais antigo com lançamentos ainda não fechados
+function mesAbertoMaisAntigo(){const ms=fin().movimentos.map(m=>mesDe(m.data)).sort(); return ms[0]||null;}
 function contaPorId(id){return fin().contas.find(c=>c.id===id);}
 function envPorId(id){return fin().envelopes.find(e=>e.id===id);}
 
@@ -1298,13 +1362,23 @@ function registrarSaida(){
     if(valor>c.saldo)miniModalConfirmar(`Valor maior que o saldo de ${c.nome}. Lançar mesmo assim?`,exec);
     else exec();
 }
-function estornarMov(id){
+function estornarMov(id,silencioso){
     const f=fin(); const i=f.movimentos.findIndex(m=>m.id===id); if(i<0)return;
     const m=f.movimentos[i]; const c=contaPorId(m.contaId);
     if(m.tipo==='entrada'){ if(c)c.saldo=r2(c.saldo-m.valor); }
     else { if(c)c.saldo=r2(c.saldo+m.valor); const e=envPorId(m.envelopeId); if(e)e.gasto=r2(Math.max(0,e.gasto-m.valor)); }
+    // desfaz o que o pagamento mudou em conta fixa / dívida
+    if(m.fixaId){ const fx=f.fixas.find(x=>x.id===m.fixaId); if(fx)fx.pagoMes=m.pagoMesAnterior||null; }
+    if(m.dividaId){
+        const d=f.dividas.find(x=>x.id===m.dividaId);
+        if(d){
+            if(ehCartao(d))d.saldo=r2(d.saldo+(m.abatido!=null?m.abatido:m.valor));
+            else d.restantes+=1;
+            d.pagoMes=m.pagoMesAnterior||null;
+        }
+    }
     f.movimentos.splice(i,1); renderFinancas(); salvar();
-    toast('Lançamento estornado.');
+    if(!silencioso)toast('Lançamento estornado.');
 }
 
 /* Contas */
@@ -1328,24 +1402,30 @@ function addEnvelope(){
 function editarLimite(id,val){const e=envPorId(id); if(e){e.limite=r2(parseFloat(val)||0); renderFinancas(); salvar();}}
 function removerEnvelope(id){miniModalConfirmar('Remover este envelope?',()=>{fin().envelopes=fin().envelopes.filter(e=>e.id!==id); renderFinancas(); salvar();});}
 
-/* Fechar mês */
+/* Fechar mês: arquiva o mês mais antigo em aberto (assim fechar dezembro no dia 2 de janeiro fica como dezembro) */
+function gastoEnvelope(movs,id){return r2(movs.filter(m=>m.tipo==='saida'&&m.envelopeId===id).reduce((s,m)=>s+m.valor,0));}
 function fecharMes(){
     const f=fin();
-    if(f.movimentos.length===0){toast('Nenhum movimento neste mês ainda.','aviso'); return;}
-    miniModalConfirmar('Fechar o mês? Guarda o resumo no histórico, zera o extrato e o gasto dos envelopes. Os saldos das contas continuam.',()=>{
-        const entrou=entrouMes(), saiu=saiuMes();
+    const alvo=mesAbertoMaisAntigo();
+    if(!alvo){toast('Nenhum movimento em aberto ainda.','aviso'); return;}
+    const atual=alvo===mesRef();
+    miniModalConfirmar(`Fechar ${nomeMes(alvo)}${atual?' (mês atual)':''}? Guarda o resumo no histórico e tira esses lançamentos do extrato. Os saldos das contas continuam.`,()=>{
+        const fechar=f.movimentos.filter(m=>mesDe(m.data)===alvo);
+        const resto=f.movimentos.filter(m=>mesDe(m.data)!==alvo);
+        const entrou=fechar.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor,0);
+        const saiu=fechar.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor,0);
         f.historico.unshift({
-            mesRef:mesRef(), entrou:r2(entrou), saiu:r2(saiu), sobra:r2(entrou-saiu),
-            envelopes:f.envelopes.map(e=>({nome:e.nome,emoji:e.emoji,limite:e.limite,gasto:e.gasto})),
+            mesRef:alvo, entrou:r2(entrou), saiu:r2(saiu), sobra:r2(entrou-saiu),
+            envelopes:f.envelopes.map(e=>({nome:e.nome,emoji:e.emoji,limite:e.limite,gasto:gastoEnvelope(fechar,e.id)})),
             fechadoEm:Date.now()
         });
-        f.movimentos=[];
-        f.envelopes.forEach(e=>e.gasto=0);
-        f.fixas.forEach(x=>x.pagoMes=null);
-        f.dividas.forEach(x=>x.pagoMes=null);
+        f.historico.sort((a,b)=>b.mesRef.localeCompare(a.mesRef));
+        f.movimentos=resto;
+        f.envelopes.forEach(e=>e.gasto=gastoEnvelope(resto,e.id));
         renderFinancas(); salvar();
-        toast('Mês fechado e arquivado. 📚');
+        toast(`${nomeMes(alvo)} fechado e arquivado. 📚`);
     });
+    document.getElementById('mini-modal-ok').innerText='Fechar mês';
 }
 
 function renderFinancas(){
@@ -1353,7 +1433,8 @@ function renderFinancas(){
     const entrou=entrouMes(), saiu=saiuMes();
     const pE=document.getElementById('fin-patrimonio'); if(!pE)return;
     pE.innerText=brl(patrimonio());
-    document.getElementById('fin-mes-ref').innerText=nomeMes(mesRef());
+    const antigo=mesAbertoMaisAntigo();
+    document.getElementById('fin-mes-ref').innerHTML=nomeMes(mesRef())+(antigo&&antigo<mesRef()?`<br><span style="color:#fbbf24; text-transform:none">${nomeMes(antigo)} ainda aberto</span>`:'');
     document.getElementById('fin-entrou').innerText=brlc(entrou);
     document.getElementById('fin-saiu').innerText=brlc(saiu);
     const sobra=entrou-saiu;
@@ -1454,21 +1535,33 @@ function addFixa(){
 }
 function pagarFixa(id){
     const fx=fin().fixas.find(x=>x.id===id); if(!fx)return;
-    if(fx.pagoMes===mesRef()){ fx.pagoMes=null; renderFinancas(); salvar(); return; } // desmarcar
+    if(fx.pagoMes===mesRef()){ // desmarcar: estorna o lançamento do pagamento, se ainda estiver no extrato
+        const mov=fin().movimentos.slice().reverse().find(m=>m.fixaId===fx.id&&mesDe(m.data)===mesRef());
+        if(mov){ estornarMov(mov.id,true); toast(`${fx.nome} desmarcada · ${brl(mov.valor)} devolvido.`); }
+        else { fx.pagoMes=null; renderFinancas(); salvar(); }
+        return;
+    }
     const c=contaPorId(fx.contaId)||fin().contas[0];
     const exec=()=>{
         if(c)c.saldo=r2(c.saldo-fx.valor);
         const e=envPorId(envFixosId()); if(e)e.gasto=r2(e.gasto+fx.valor);
-        fin().movimentos.push({id:uid(),tipo:'saida',desc:fx.nome+' (fixa)',valor:fx.valor,contaId:c?.id,envelopeId:envFixosId(),data:Date.now()});
+        fin().movimentos.push({id:uid(),tipo:'saida',desc:fx.nome+' (fixa)',valor:fx.valor,contaId:c?.id,envelopeId:envFixosId(),data:Date.now(),fixaId:fx.id,pagoMesAnterior:fx.pagoMes||null});
         fx.pagoMes=mesRef();
         renderFinancas(); salvar(); toast(`${fx.nome} paga e lançada.`);
     };
     if(c&&fx.valor>c.saldo)miniModalConfirmar(`Valor maior que o saldo de ${c.nome}. Pagar mesmo assim?`,exec); else exec();
 }
 function removerFixa(id){miniModalConfirmar('Remover esta conta fixa?',()=>{fin().fixas=fin().fixas.filter(x=>x.id!==id); renderFinancas(); salvar();});}
-function diasAteVenc(dia){
-    const hj=new Date(); const d=hj.getDate();
-    return dia-d; // negativo = já passou neste mês
+function diasNoMes(ano,mes){return new Date(ano,mes+1,0).getDate();}
+function diasAteVenc(dia){ // vencimento deste mês; negativo = já passou
+    const hj=new Date();
+    return Math.min(dia,diasNoMes(hj.getFullYear(),hj.getMonth()))-hj.getDate();
+}
+function diasAteProxVenc(dia){ // vencimento do mês que vem
+    const hj=new Date(); const a=hj.getFullYear(), m=hj.getMonth()+1;
+    const alvo=new Date(a,m,Math.min(dia,diasNoMes(a,m)));
+    const base=new Date(a,hj.getMonth(),hj.getDate());
+    return Math.round((alvo-base)/86400000);
 }
 function renderFixas(){
     const cont=document.getElementById('lista-fixas'); if(!cont)return;
@@ -1478,7 +1571,7 @@ function renderFixas(){
         const pago=f.pagoMes===mesRef();
         const dd=diasAteVenc(f.dia);
         let status,cor;
-        if(pago){status='Pago'; cor='#34d399';}
+        if(pago){const pd=diasAteProxVenc(f.dia); status=pd<=5?'Pago · próximo em '+pd+'d':'Pago'; cor='#34d399';}
         else if(dd<0){status='Venceu dia '+f.dia; cor='#fb7185';}
         else if(dd===0){status='Vence hoje'; cor='#fb7185';}
         else if(dd<=5){status='Vence em '+dd+'d'; cor='#fbbf24';}
@@ -1547,7 +1640,7 @@ function pagarParcela(id){
     const c=contaPorId(d.contaId)||fin().contas[0];
     const exec=()=>{
         if(c)c.saldo=r2(c.saldo-d.parcela);
-        fin().movimentos.push({id:uid(),tipo:'saida',desc:'Parcela: '+d.nome,valor:d.parcela,contaId:c?.id,envelopeId:null,data:Date.now()});
+        fin().movimentos.push({id:uid(),tipo:'saida',desc:'Parcela: '+d.nome,valor:d.parcela,contaId:c?.id,envelopeId:null,data:Date.now(),dividaId:d.id,pagoMesAnterior:d.pagoMes||null});
         d.restantes-=1; d.pagoMes=mesRef();
         renderFinancas(); salvar();
         toast(d.restantes<=0?`${d.nome} QUITADO! 🎉`:`Parcela paga · faltam ${d.restantes}`);
@@ -1562,8 +1655,9 @@ function pagarFatura(id){
         const c=contaPorId(d.contaId)||fin().contas[0];
         const exec=()=>{
             if(c)c.saldo=r2(c.saldo-v);
-            fin().movimentos.push({id:uid(),tipo:'saida',desc:'Fatura: '+d.nome,valor:v,contaId:c?.id,envelopeId:null,data:Date.now()});
-            d.saldo=r2(Math.max(0,d.saldo-v)); d.pagoMes=mesRef();
+            const abatido=r2(Math.min(v,d.saldo));
+            fin().movimentos.push({id:uid(),tipo:'saida',desc:'Fatura: '+d.nome,valor:v,contaId:c?.id,envelopeId:null,data:Date.now(),dividaId:d.id,abatido,pagoMesAnterior:d.pagoMes||null});
+            d.saldo=r2(d.saldo-abatido); d.pagoMes=mesRef();
             renderFinancas(); salvar();
             toast(d.saldo<=0?`${d.nome} ZERADO! 🎉`:`Fatura paga · falta ${brl(d.saldo)}`);
         };
@@ -1669,7 +1763,7 @@ function renderColchao(){
     document.getElementById('colchao-barra').style.background=perc>=100?'#34d399':'#059669';
     const fase=document.getElementById('plano-fase-txt');
     if(fase){
-        const semDivida=fin().dividas.filter(d=>d.restantes>0).length===0 && fin().dividas.length>0;
+        const semDivida=fin().dividas.length>0 && fin().dividas.every(quitada);
         fase.innerText=semDivida?'Fase 2 · juntando dinheiro 🎉':(co.meta>0&&co.atual>=co.meta?'Fase 1.5 · colchão pronto, ataque total à dívida':'Fase 1 · montando colchão e quitando');
     }
 }
@@ -1678,13 +1772,20 @@ function renderColchao(){
 function renderAlertaVenc(){
     const box=document.getElementById('fin-alerta'); if(!box)return;
     const itens=[];
-    fin().fixas.forEach(f=>{ const dd=diasAteVenc(f.dia); if(f.pagoMes!==mesRef() && dd<=5){itens.push({nome:f.nome,valor:f.valor,dd,dia:f.dia});} });
-    fin().dividas.forEach(d=>{ if(!quitada(d) && d.pagoMes!==mesRef()){ const dd=diasAteVenc(d.dia); if(dd<=5){const nome=ehCartao(d)?('Fatura '+d.nome):('Parcela '+d.nome); itens.push({nome,valor:compromissoMes(d),dd,dia:d.dia});} } });
+    // não pago neste mês: avisa se vence em até 5 dias ou já venceu.
+    // já pago neste mês: avisa se o do mês que vem vence em até 5 dias (ex: dia 2, visto no dia 29).
+    const checar=(nome,valor,dia,pago)=>{
+        if(!pago){ const dd=diasAteVenc(dia); if(dd<=5)itens.push({nome,valor,dd,dia}); }
+        else { const dd=diasAteProxVenc(dia); if(dd<=5)itens.push({nome,valor,dd,dia,prox:true}); }
+    };
+    fin().fixas.forEach(f=>checar(f.nome,f.valor,f.dia,f.pagoMes===mesRef()));
+    fin().dividas.forEach(d=>{ if(!quitada(d))checar(ehCartao(d)?('Fatura '+d.nome):('Parcela '+d.nome),compromissoMes(d),d.dia,d.pagoMes===mesRef()); });
     if(itens.length===0){box.style.display='none'; return;}
     itens.sort((a,b)=>a.dd-b.dd);
     document.getElementById('fin-alerta-lista').innerHTML=itens.map(i=>{
         const q=i.dd<0?'venceu dia '+i.dia:i.dd===0?'vence hoje':i.dd===1?'vence amanhã':'vence em '+i.dd+' dias';
-        return `<div class="flex justify-between text-xs"><span class="text-amber-200">${escapeHTML(i.nome)} — ${q}</span><span class="font-bold text-amber-300">${brl(i.valor)}</span></div>`;
+        const qq=i.prox?q+' (próximo mês)':q;
+        return `<div class="flex justify-between text-xs"><span class="text-amber-200">${escapeHTML(i.nome)} — ${qq}</span><span class="font-bold text-amber-300">${brl(i.valor)}</span></div>`;
     }).join('');
     box.style.display='block';
 }
@@ -1696,7 +1797,7 @@ function saude(){return estado.saude;}
 function seedSaude(){
     const s=saude();
     if(!s.treinos)s.treinos={};
-    if(Object.keys(s.treinos).length===0){
+    if(!jaSemeou('treinos',Object.keys(s.treinos).length)){
         const grupos={1:'Peito e Tríceps',2:'Costas e Bíceps',3:'Pernas',4:'Ombros e Trapézio',5:'Braços',6:'Cárdio e Abdômen'};
         Object.keys(grupos).forEach(k=>{s.treinos[k]={grupo:grupos[k],exercicios:[]};});
         s.treinos['1'].exercicios=[
@@ -1705,7 +1806,8 @@ function seedSaude(){
             {id:uid()+3,nome:'Tríceps corda',series:4,reps:'12',carga:0}
         ];
     }
-    if(!s.refeicoes||s.refeicoes.length===0){
+    if(!s.refeicoes)s.refeicoes=[];
+    if(!jaSemeou('refeicoes',s.refeicoes.length)){
         s.refeicoes=[
             {id:uid()+10,nome:'Pré-treino',hora:'06:00',itens:'Pão integral + banana + pasta de amendoim',kcal:0,prot:0,carb:0,gord:0},
             {id:uid()+11,nome:'Pós-treino',hora:'07:30',itens:'Ovos + whey',kcal:0,prot:0,carb:0,gord:0},
@@ -1929,9 +2031,24 @@ function gerarBackup(){
     toast('Backup baixado.');
 }
 function puxarBackup(ev){
-    const f=ev.target.files[0]; if(!f)return;
+    const inp=ev.target; const f=inp.files[0]; if(!f)return;
     const r=new FileReader();
-    r.onload=e=>{try{const d=JSON.parse(e.target.result); estado=Object.assign(estado,d); localStorage.setItem(CHAVE_DADOS,JSON.stringify(estado)); localStorage.setItem(CHAVE_TS,String(Date.now())); renderTudo(); toast('Dados restaurados! ✓'); mudarAba('hoje'); agendarSyncNuvem();}catch(_){toast('Arquivo inválido.','erro');}};
+    r.onload=e=>{
+        inp.value=''; // permite escolher o mesmo arquivo de novo
+        let d;
+        try{ d=JSON.parse(e.target.result); if(!d||typeof d!=='object'||Array.isArray(d))throw 0; }
+        catch(_){ toast('Arquivo inválido.','erro'); return; }
+        const n=(x)=>Array.isArray(x)?x.length:0;
+        const resumo=`${n(d.habitos)} hábito(s), ${n(d.tarefas)} pendência(s), ${n(d.modelos)} modelo(s), ${n(d.financas&&d.financas.movimentos)} lançamento(s)`;
+        miniModalConfirmar(`Restaurar este backup? Ele substitui os dados atuais deste aparelho${usuarioAtual?' e da nuvem':''}.\n\nNo arquivo: ${resumo}.`,()=>{
+            try{
+                aplicarDados(d);
+                localStorage.setItem(CHAVE_DADOS,JSON.stringify(estado)); localStorage.setItem(CHAVE_TS,String(Date.now()));
+                renderTudo(); configurarHeader(); toast('Dados restaurados! ✓'); mudarAba('hoje'); agendarSyncNuvem();
+            }catch(err){ console.error(err); toast('Não deu pra restaurar esse arquivo.','erro'); }
+        });
+        document.getElementById('mini-modal-ok').innerText='Restaurar';
+    };
     r.readAsText(f);
 }
 
@@ -2019,6 +2136,10 @@ function configurarHeader(){
     document.getElementById('hdr-saudacao').innerText=sd+(estado.nome?', '+estado.nome:'')+' 👋';
     const d=new Date();
     document.getElementById('hdr-data').innerText=DIAS_SEMANA[d.getDay()]+', '+d.getDate()+' de '+['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][d.getMonth()];
+}
+/* ═══════════ APP INSTALÁVEL / OFFLINE ═══════════ */
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+    window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW não registrado',e)));
 }
 document.addEventListener('DOMContentLoaded',()=>{
     preencherSelectCat(document.getElementById('bloco-cat'));
