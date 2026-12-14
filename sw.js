@@ -1,5 +1,5 @@
 // Painel Foco · service worker: funciona offline e atualiza sozinho quando há internet.
-const VERSAO = 'pf-v1';
+const VERSAO = 'pf-v2';
 const ARQUIVOS = ['./', './index.html', './tailwind.css', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 // bibliotecas externas que vale guardar pra uso offline (Firebase e fonte)

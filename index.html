@@ -606,6 +606,13 @@
                     <input type="file" accept="application/json,.json" onchange="puxarBackup(event)" style="display:none">
                 </label>
             </div>
+            <div id="descartado-box" class="rounded-lg p-3 space-y-2" style="display:none; background:rgba(251,191,36,.06); border:1px solid rgba(251,191,36,.25)">
+                <p id="descartado-txt" class="text-[11px] text-amber-200"></p>
+                <div class="flex gap-2">
+                    <button onclick="baixarDescartado()" class="btn-ghost flex-1 py-2 text-xs">⬇ Baixar essa cópia</button>
+                    <button onclick="apagarDescartado()" class="btn-ghost py-2 px-3 text-xs">Apagar</button>
+                </div>
+            </div>
             <p class="text-[11px] text-slate-600">Dados guardados localmente sob o nome <code>pf2</code> (separado do seu app antigo).</p>
         </div>
     </div>
@@ -767,7 +774,7 @@ function mudarAba(id){
     if(id==='modelos'){renderModelos(); renderGridSemana();}
     if(id==='financas'){finSeed(); renderFinancas();}
     if(id==='saude'){seedSaude(); renderSaude();}
-    if(id==='config'){const n=document.getElementById('config-nome'); if(n)n.value=estado.nome||'';}
+    if(id==='config'){const n=document.getElementById('config-nome'); if(n)n.value=estado.nome||''; renderDescartado();}
     const fab=document.querySelector('.fab'); if(fab)fab.style.display=(id==='hoje')?'':'none';
     window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -1246,6 +1253,7 @@ function salvar(){
     if(appCarregando)return;
     localStorage.setItem(CHAVE_DADOS,JSON.stringify(estado));
     localStorage.setItem(CHAVE_TS,String(Date.now()));
+    localStorage.setItem('pf2_sujo','1'); // tem mudança ainda não enviada pra nuvem
     agendarSyncNuvem();
 }
 function carregar(){
@@ -2043,7 +2051,7 @@ function puxarBackup(ev){
         miniModalConfirmar(`Restaurar este backup? Ele substitui os dados atuais deste aparelho${usuarioAtual?' e da nuvem':''}.\n\nNo arquivo: ${resumo}.`,()=>{
             try{
                 aplicarDados(d);
-                localStorage.setItem(CHAVE_DADOS,JSON.stringify(estado)); localStorage.setItem(CHAVE_TS,String(Date.now()));
+                localStorage.setItem(CHAVE_DADOS,JSON.stringify(estado)); localStorage.setItem(CHAVE_TS,String(Date.now())); localStorage.setItem('pf2_sujo','1');
                 renderTudo(); configurarHeader(); toast('Dados restaurados! ✓'); mudarAba('hoje'); agendarSyncNuvem();
             }catch(err){ console.error(err); toast('Não deu pra restaurar esse arquivo.','erro'); }
         });
@@ -2072,24 +2080,92 @@ function iniciarFirebase(){
     try{firebase.initializeApp(firebaseConfig); fbAuth=firebase.auth(); fbDb=firebase.firestore(); fbAuth.onAuthStateChanged(onAuthMudou);}
     catch(e){console.error(e); setSyncStatus('local');}
 }
+/* Sincronização segura
+   pf2_uid  = conta com que este aparelho sincronizou por último
+   pf2_base = versão (atualizado) da nuvem que este aparelho viu na última sincronização
+   Regra: só um lado mudou desde a base -> esse lado vence. Os dois mudaram, ou é o
+   primeiro login neste aparelho com dados diferentes -> pergunta qual manter.
+   A versão que perder fica guardada (pf2_descartado) e dá pra baixar em Conta & Backup. */
+const CHAVE_UID='pf2_uid', CHAVE_BASE='pf2_base', CHAVE_DESCARTE='pf2_descartado';
+let loginAgora=false, conflitoPendente=null;
+function baseTs(){return parseInt(localStorage.getItem(CHAVE_BASE)||'0',10)||0;}
+function sujo(){return localStorage.getItem('pf2_sujo')==='1';}
+// payload: o que foi sincronizado; só limpa "sujo" se nada mudou no aparelho enquanto isso
+function marcarSincronizado(uid,ts,payload){
+    localStorage.setItem(CHAVE_UID,uid); localStorage.setItem(CHAVE_BASE,String(ts));
+    if(payload==null||localStorage.getItem(CHAVE_DADOS)===payload){ localStorage.setItem(CHAVE_TS,String(ts)); localStorage.removeItem('pf2_sujo'); }
+}
+function guardarDescartado(origem,payload,ts){
+    if(!payload||payload.length<=2)return;
+    localStorage.setItem(CHAVE_DESCARTE,JSON.stringify({origem,quando:Date.now(),atualizado:ts||0,payload}));
+    renderDescartado();
+}
+function renderDescartado(){
+    const box=document.getElementById('descartado-box'); if(!box)return;
+    let d=null; try{d=JSON.parse(localStorage.getItem(CHAVE_DESCARTE)||'null');}catch(_){}
+    if(!d){box.style.display='none'; return;}
+    box.style.display='block';
+    document.getElementById('descartado-txt').innerText=`Guardei os dados ${d.origem==='nuvem'?'da nuvem':'deste aparelho'} que não foram mantidos em ${new Date(d.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}.`;
+}
+function baixarDescartado(){
+    const d=JSON.parse(localStorage.getItem(CHAVE_DESCARTE)||'null'); if(!d)return;
+    const blob=new Blob([d.payload],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='painel-foco-descartado-'+new Date(d.quando).toISOString().slice(0,10)+'.json'; a.click();
+    toast('Arquivo baixado. Use "Restaurar" se quiser voltar pra ele.');
+}
+function apagarDescartado(){miniModalConfirmar('Apagar a cópia guardada?',()=>{localStorage.removeItem(CHAVE_DESCARTE); renderDescartado();});}
+function resumoPayload(txt){
+    try{const d=JSON.parse(txt); const n=x=>Array.isArray(x)?x.length:0;
+        return `${n(d.habitos)} hábitos, ${n(d.tarefas)} pendências, ${n(d.financas&&d.financas.movimentos)} lançamentos`;}catch(_){return '?';}
+}
+function quando(ts){return ts?new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';}
+function perguntarConflito(uid,nuvem,cts){
+    conflitoPendente={uid,nuvem,cts};
+    setSyncStatus('conflito');
+    const local=localStorage.getItem(CHAVE_DADOS)||'{}', lts=localTs();
+    miniModalEscolher('Os dados deste aparelho e os da sua conta estão diferentes. Quais manter? O outro fica guardado em Conta & Backup.',[
+        {label:`☁️ Da conta (salvo ${quando(cts)}) · ${resumoPayload(nuvem)}`,val:'nuvem'},
+        {label:`📱 Deste aparelho (salvo ${quando(lts)}) · ${resumoPayload(local)}`,val:'local'}
+    ],async escolha=>{
+        conflitoPendente=null;
+        if(escolha==='nuvem'){ guardarDescartado('aparelho',local,lts); aplicarNuvem(uid,nuvem,cts); }
+        else { guardarDescartado('nuvem',nuvem,cts); await salvarNuvem(true); }
+    });
+}
+function reabrirConflito(){ if(conflitoPendente)perguntarConflito(conflitoPendente.uid,conflitoPendente.nuvem,conflitoPendente.cts); }
+
 async function onAuthMudou(user){
     usuarioAtual=user;
     const e=document.getElementById('btn-entrar'),s=document.getElementById('btn-sair'),st=document.getElementById('conta-status');
+    const loginNovo=loginAgora; loginAgora=false;
     if(user){
         if(e)e.style.display='none'; if(s)s.style.display='block'; if(st)st.innerText='Conectado: '+user.email;
         setSyncStatus('carregando');
         try{
             const snap=await fbDb.collection(COLECAO).doc(user.uid).get();
-            const temNuvem=snap.exists&&snap.data()&&snap.data().payload&&snap.data().payload.length>2&&snap.data().payload!=='{}';
-            const lts=localTs();
-            if(!temNuvem){await salvarNuvem();}
+            const dd=snap.exists?snap.data():null;
+            const temNuvem=!!(dd&&dd.payload&&dd.payload.length>2&&dd.payload!=='{}');
+            const local=localStorage.getItem(CHAVE_DADOS), lts=localTs();
+            if(!temNuvem){ await salvarNuvem(true); }
             else{
-                const nuvem=snap.data().payload, cts=snap.data().atualizado||0, local=localStorage.getItem(CHAVE_DADOS);
-                if(!temLocais())aplicarNuvem(nuvem,cts);
-                else if(lts===0)await salvarNuvem();
-                else if(cts>lts&&nuvem!==local)aplicarNuvem(nuvem,cts);
-                else if(nuvem!==local)await salvarNuvem();
-                else setSyncStatus('ok');
+                const nuvem=dd.payload, cts=dd.atualizado||0;
+                const mesmaConta=localStorage.getItem(CHAVE_UID)===user.uid;
+                const legado=!localStorage.getItem(CHAVE_UID) && !loginNovo && lts>0; // aparelho que já sincronizava antes desta versão
+                if(!temLocais()) aplicarNuvem(user.uid,nuvem,cts);
+                else if(nuvem===local) { marcarSincronizado(user.uid,cts,nuvem); setSyncStatus('ok'); }
+                else if(mesmaConta){
+                    const base=baseTs(), mudouLocal=sujo(), mudouNuvem=cts>base;
+                    if(mudouNuvem&&!mudouLocal) aplicarNuvem(user.uid,nuvem,cts);
+                    else if(mudouLocal&&!mudouNuvem) await salvarNuvem();
+                    else perguntarConflito(user.uid,nuvem,cts);
+                }
+                else if(legado){
+                    // mesma regra da versão anterior (mais novo vence), uma única vez
+                    if(cts>lts) aplicarNuvem(user.uid,nuvem,cts);
+                    else { localStorage.setItem(CHAVE_UID,user.uid); localStorage.setItem(CHAVE_BASE,String(cts)); await salvarNuvem(); }
+                }
+                else perguntarConflito(user.uid,nuvem,cts); // primeiro login neste aparelho, com dados diferentes
             }
             iniciarListener(user.uid);
         }catch(err){console.error(err); setSyncStatus('erro');}
@@ -2103,31 +2179,57 @@ function iniciarListener(uid){
     if(!fbOk())return; if(unsub){unsub(); unsub=null;}
     unsub=fbDb.collection(COLECAO).doc(uid).onSnapshot(snap=>{
         if(!snap.exists)return; if(snap.metadata&&snap.metadata.hasPendingWrites)return;
+        if(conflitoPendente)return;
         const d=snap.data(); if(!d||!d.payload)return;
-        const nuvem=d.payload,cts=d.atualizado||0,local=localStorage.getItem(CHAVE_DADOS),lts=localTs();
-        if(nuvem!==local&&cts>lts)aplicarNuvem(nuvem,cts); else setSyncStatus('ok');
+        const nuvem=d.payload,cts=d.atualizado||0,local=localStorage.getItem(CHAVE_DADOS);
+        if(nuvem===local){ marcarSincronizado(uid,cts,nuvem); setSyncStatus('ok'); return; }
+        const base=baseTs();
+        if(cts>base){
+            if(!sujo()) aplicarNuvem(uid,nuvem,cts);              // só a nuvem mudou: traz
+            else perguntarConflito(uid,nuvem,cts);                // os dois mudaram
+        }
     },err=>{console.error(err); setSyncStatus('erro');});
 }
-function aplicarNuvem(nuvem,cts){localStorage.setItem(CHAVE_DADOS,nuvem); localStorage.setItem(CHAVE_TS,String(cts||Date.now())); location.reload();}
-async function salvarNuvem(){
-    if(!fbOk()||!usuarioAtual)return;
-    try{setSyncStatus('salvando'); const ts=localTs()||Date.now(); localStorage.setItem(CHAVE_TS,String(ts));
-        await fbDb.collection(COLECAO).doc(usuarioAtual.uid).set({payload:localStorage.getItem(CHAVE_DADOS)||'{}',atualizado:ts});
-        setSyncStatus('ok');}catch(e){console.error(e); setSyncStatus('erro');}
+function aplicarNuvem(uid,nuvem,cts){
+    localStorage.setItem(CHAVE_DADOS,nuvem); marcarSincronizado(uid,cts||Date.now()); location.reload();
 }
-function agendarSyncNuvem(){if(!usuarioAtual)return; clearTimeout(syncTimer); syncTimer=setTimeout(salvarNuvem,600);}
+// forcar=true: grava mesmo que a nuvem tenha mudado (usuário escolheu os dados do aparelho)
+async function salvarNuvem(forcar){
+    if(!fbOk()||!usuarioAtual||conflitoPendente)return;
+    const uid=usuarioAtual.uid, ref=fbDb.collection(COLECAO).doc(uid);
+    const payload=localStorage.getItem(CHAVE_DADOS)||'{}';
+    let ts=0;
+    try{
+        setSyncStatus('salvando');
+        const res=await fbDb.runTransaction(async tx=>{
+            const doc=await tx.get(ref);
+            const d=doc.exists?doc.data():null;
+            const cts=(d&&d.atualizado)||0;
+            // a nuvem mudou desde a última vez que este aparelho sincronizou: não sobrescreve
+            if(!forcar && d && d.payload && d.payload.length>2 && cts>baseTs() && d.payload!==payload) return {conflito:true,nuvem:d.payload,cts};
+            ts=Math.max(Date.now(),cts+1); // sempre cresce, mesmo com relógios diferentes entre aparelhos
+            tx.set(ref,{payload,atualizado:ts});
+            return {ok:true};
+        });
+        if(res.conflito){ perguntarConflito(uid,res.nuvem,res.cts); return; }
+        marcarSincronizado(uid,ts,payload); setSyncStatus('ok');
+        if(sujo())agendarSyncNuvem(); // mudou algo enquanto salvava
+    }catch(e){console.error(e); setSyncStatus('erro');}
+}
+function agendarSyncNuvem(){if(!usuarioAtual||conflitoPendente)return; clearTimeout(syncTimer); syncTimer=setTimeout(()=>salvarNuvem(),600);}
 function setSyncStatus(st){
     const dot=document.getElementById('sync-dot'),txt=document.getElementById('sync-texto'); if(!dot||!txt)return;
-    const m={local:['#64748b','Salvo neste aparelho'],carregando:['#fbbf24','Carregando nuvem...'],salvando:['#fbbf24','Sincronizando...'],ok:['#34d399','Sincronizado na nuvem'],erro:['#f87171','Erro de sincronização']}[st]||['#64748b','Salvo neste aparelho'];
+    const m={local:['#64748b','Salvo neste aparelho'],carregando:['#fbbf24','Carregando nuvem...'],salvando:['#fbbf24','Sincronizando...'],ok:['#34d399','Sincronizado na nuvem'],erro:['#f87171','Erro de sincronização'],conflito:['#fbbf24','Escolha quais dados manter (toque)']}[st]||['#64748b','Salvo neste aparelho'];
     dot.style.background=m[0]; txt.innerText=m[1];
+    txt.style.cursor=st==='conflito'?'pointer':''; txt.onclick=st==='conflito'?reabrirConflito:null;
 }
 function abrirLogin(){document.getElementById('login-erro').style.display='none'; document.getElementById('login-modal').style.display='flex'; setTimeout(()=>document.getElementById('login-email').focus(),100);}
 function fecharLogin(){document.getElementById('login-modal').style.display='none';}
 function loginErro(msg){const el=document.getElementById('login-erro'); el.innerText=msg; el.style.display='block';}
 function traduzErro(c){return {'auth/invalid-email':'E-mail inválido.','auth/missing-password':'Digite a senha.','auth/weak-password':'Senha precisa de 6+ caracteres.','auth/email-already-in-use':'E-mail já tem conta. Use Entrar.','auth/invalid-credential':'E-mail ou senha incorretos.','auth/user-not-found':'Conta não encontrada.','auth/network-request-failed':'Sem internet.'}[c]||'Não deu. Tente de novo.';}
-async function fazerLogin(){if(!fbOk()){loginErro('Firebase indisponível.'); return;} const em=document.getElementById('login-email').value.trim(),se=document.getElementById('login-senha').value; if(!em||!se){loginErro('Preencha e-mail e senha.'); return;} try{await fbAuth.signInWithEmailAndPassword(em,se); fecharLogin(); toast('Conectado! ☁️');}catch(e){loginErro(traduzErro(e.code));}}
-async function criarConta(){if(!fbOk()){loginErro('Firebase indisponível.'); return;} const em=document.getElementById('login-email').value.trim(),se=document.getElementById('login-senha').value; if(!em||!se){loginErro('Preencha e-mail e senha.'); return;} try{await fbAuth.createUserWithEmailAndPassword(em,se); fecharLogin(); toast('Conta criada! ☁️');}catch(e){loginErro(traduzErro(e.code));}}
-async function fazerLogout(){if(!fbOk())return; miniModalConfirmar('Sair da conta? Os dados ficam salvos neste aparelho.',async()=>{try{await fbAuth.signOut(); toast('Você saiu.');}catch(_){}});}
+async function fazerLogin(){if(!fbOk()){loginErro('Firebase indisponível.'); return;} const em=document.getElementById('login-email').value.trim(),se=document.getElementById('login-senha').value; if(!em||!se){loginErro('Preencha e-mail e senha.'); return;} try{loginAgora=true; await fbAuth.signInWithEmailAndPassword(em,se); fecharLogin(); toast('Conectado! ☁️');}catch(e){loginAgora=false; loginErro(traduzErro(e.code));}}
+async function criarConta(){if(!fbOk()){loginErro('Firebase indisponível.'); return;} const em=document.getElementById('login-email').value.trim(),se=document.getElementById('login-senha').value; if(!em||!se){loginErro('Preencha e-mail e senha.'); return;} try{loginAgora=true; await fbAuth.createUserWithEmailAndPassword(em,se); fecharLogin(); toast('Conta criada! ☁️');}catch(e){loginAgora=false; loginErro(traduzErro(e.code));}}
+async function fazerLogout(){if(!fbOk())return; miniModalConfirmar('Sair da conta? Os dados ficam salvos neste aparelho.',async()=>{try{await fbAuth.signOut(); localStorage.removeItem(CHAVE_UID); localStorage.removeItem(CHAVE_BASE); toast('Você saiu.');}catch(_){}});}
 
 /* ═══════════ SAUDAÇÃO + INÍCIO ═══════════ */
 function configurarHeader(){
