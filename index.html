@@ -584,6 +584,18 @@
             </div>
             <input type="text" id="config-nome" placeholder="Como quer ser chamado?" class="input-base" onchange="salvarNome()">
         </div>
+        <!-- Notificações -->
+        <div class="card p-5 space-y-3">
+            <div class="flex items-center gap-2.5 pb-3" style="border-bottom:1px solid var(--border2)">
+                <div class="h-9 w-9 rounded-xl bg-amber-500/10 border border-amber-500/30 grid place-items-center">🔔</div>
+                <div><h2 class="font-bold text-slate-100 text-sm">Notificações</h2><p id="notif-status" class="text-[10px] text-slate-500">Desativadas neste aparelho</p></div>
+            </div>
+            <p id="notif-dica" class="text-[11px] text-slate-400" style="display:none"></p>
+            <button id="btn-notif" onclick="ativarNotificacoes()" class="btn-primary w-full" style="padding:.65rem">🔔 Ativar notificações neste aparelho</button>
+            <div id="notif-opcoes" class="space-y-2"></div>
+            <button id="btn-notif-teste" onclick="testarNotificacao()" class="btn-ghost w-full py-2 text-xs" style="display:none">Enviar notificação de teste</button>
+            <button id="btn-notif-off" onclick="desativarNotificacoes()" class="w-full text-[11px] text-slate-500 bg-transparent border-none cursor-pointer" style="display:none">Desativar neste aparelho</button>
+        </div>
         <div class="card p-5 space-y-3">
             <div class="flex items-center gap-2.5 pb-3" style="border-bottom:1px solid var(--border2)">
                 <div class="h-9 w-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 grid place-items-center">☁️</div>
@@ -688,7 +700,8 @@ let estado={
     nome:'',
     suplementos:[],
     bannerDispensado:'',    // data em que o banner foi dispensado
-    seeds:{}                // quais listas já receberam os exemplos iniciais
+    seeds:{},               // quais listas já receberam os exemplos iniciais
+    notif:{blocos:true,blocosAntes:0,suplementos:true,supHora:'09:00',contas:true,contasHora:'08:00',contasDias:3,timer:true}
 };
 let appCarregando=true, editandoBlocoId=null, modeloSugeridoId=null;
 
@@ -774,7 +787,7 @@ function mudarAba(id){
     if(id==='modelos'){renderModelos(); renderGridSemana();}
     if(id==='financas'){finSeed(); renderFinancas();}
     if(id==='saude'){seedSaude(); renderSaude();}
-    if(id==='config'){const n=document.getElementById('config-nome'); if(n)n.value=estado.nome||''; renderDescartado();}
+    if(id==='config'){const n=document.getElementById('config-nome'); if(n)n.value=estado.nome||''; renderDescartado(); renderNotif();}
     const fab=document.querySelector('.fab'); if(fab)fab.style.display=(id==='hoje')?'':'none';
     window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -1227,6 +1240,7 @@ function concluirTimer(){
     }catch(_){}
     try{if(navigator.vibrate)navigator.vibrate([300,150,300]);}catch(_){}
     toast('Tempo concluído! 🎯');
+    if(estado.notif&&estado.notif.timer)notificarLocal('⏱ Timer Foco',timerModo==='foco'?'Foco concluído! Hora da pausa.':'Pausa acabou. Bora focar!','timer');
 }
 function toggleTimer(){
     const btn=document.getElementById('btn-timer-toggle');
@@ -1278,6 +1292,7 @@ function aplicarDados(d){
         if(!estado.financas.plano)estado.financas.plano={vida:50,colchao:15,divida:25,viver:10,fase:1};
         estado.saude=Object.assign({treinos:{},treinoFeito:{},refeicoes:[],refeicaoFeita:{},metas:{kcal:0,prot:0},aguaMeta:3000,agua:{},peso:[]},d.saude||{});
         estado.seeds=d.seeds||{};
+        estado.notif=Object.assign({blocos:true,blocosAntes:0,suplementos:true,supHora:'09:00',contas:true,contasHora:'08:00',contasDias:3,timer:true},d.notif||{});
         prunarDias();
     }
 }
@@ -2168,19 +2183,21 @@ async function onAuthMudou(user){
                 else perguntarConflito(user.uid,nuvem,cts); // primeiro login neste aparelho, com dados diferentes
             }
             iniciarListener(user.uid);
+            aoLogarNotif();
         }catch(err){console.error(err); setSyncStatus('erro');}
     }else{
         if(unsub){unsub(); unsub=null;}
         if(e)e.style.display='block'; if(s)s.style.display='none'; if(st)st.innerText='Não conectado';
-        setSyncStatus('local');
+        setSyncStatus('local'); renderNotif();
     }
 }
 function iniciarListener(uid){
     if(!fbOk())return; if(unsub){unsub(); unsub=null;}
     unsub=fbDb.collection(COLECAO).doc(uid).onSnapshot(snap=>{
         if(!snap.exists)return; if(snap.metadata&&snap.metadata.hasPendingWrites)return;
-        if(conflitoPendente)return;
-        const d=snap.data(); if(!d||!d.payload)return;
+        const d=snap.data(); if(!d)return;
+        if(d.push&&d.push.enviados)mesclarAvisados(d.push.enviados);
+        if(conflitoPendente||!d.payload)return;
         const nuvem=d.payload,cts=d.atualizado||0,local=localStorage.getItem(CHAVE_DADOS);
         if(nuvem===local){ marcarSincronizado(uid,cts,nuvem); setSyncStatus('ok'); return; }
         const base=baseTs();
@@ -2208,7 +2225,7 @@ async function salvarNuvem(forcar){
             // a nuvem mudou desde a última vez que este aparelho sincronizou: não sobrescreve
             if(!forcar && d && d.payload && d.payload.length>2 && cts>baseTs() && d.payload!==payload) return {conflito:true,nuvem:d.payload,cts};
             ts=Math.max(Date.now(),cts+1); // sempre cresce, mesmo com relógios diferentes entre aparelhos
-            tx.set(ref,{payload,atualizado:ts});
+            tx.set(ref,{payload,atualizado:ts},{merge:true});
             return {ok:true};
         });
         if(res.conflito){ perguntarConflito(uid,res.nuvem,res.cts); return; }
@@ -2239,6 +2256,133 @@ function configurarHeader(){
     const d=new Date();
     document.getElementById('hdr-data').innerText=DIAS_SEMANA[d.getDay()]+', '+d.getDate()+' de '+['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][d.getMonth()];
 }
+/* ═══════════ NOTIFICAÇÕES ═══════════
+   - Com o app aberto: o próprio app avisa (verificarAvisos a cada 30s).
+   - Com o app fechado: o servidor (GitHub Actions, scripts/notificar.mjs) lê seus dados
+     na nuvem a cada ~5-10 min e manda push pra cada aparelho inscrito.
+   Inscrições ficam no mesmo documento da nuvem, campo push.subs. */
+const VAPID_PUBLICA='BKqnNqHwBbYoywNMVMN8h0ezF_5fxxtZSQEFasoyjjiIe_WrY0b8GXyBqdI8bMajBLU2fdP1pE-NmYQOBvh_cXA';
+const NOTIF_PADRAO={blocos:true,blocosAntes:0,suplementos:true,supHora:'09:00',contas:true,contasHora:'08:00',contasDias:3,timer:true};
+function nconf(){ if(!estado.notif)estado.notif={}; estado.notif=Object.assign({},NOTIF_PADRAO,estado.notif); return estado.notif; }
+function notifSuportado(){return 'Notification' in window && 'serviceWorker' in navigator;}
+function pushSuportado(){return notifSuportado() && 'PushManager' in window;}
+function ehIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}
+function instalado(){return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;}
+function b64ParaUint8(b64){const p='='.repeat((4-b64.length%4)%4); const raw=atob((b64+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
+function idAparelho(){let id=localStorage.getItem('pf2_aparelho'); if(!id){id='ap'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); localStorage.setItem('pf2_aparelho',id);} return id;}
+
+async function notificarLocal(titulo,corpo,tag){
+    if(!notifSuportado()||Notification.permission!=='granted')return;
+    try{ const reg=await navigator.serviceWorker.ready; await reg.showNotification(titulo,{body:corpo,tag:tag||undefined,icon:'icons/icon-192.png',badge:'icons/icon-192.png',data:{url:'./'}}); }
+    catch(_){ try{ new Notification(titulo,{body:corpo,icon:'icons/icon-192.png'}); }catch(__){} }
+}
+async function ativarNotificacoes(){
+    if(!notifSuportado()){ toast(ehIOS()?'No iPhone, instale o app na Tela de Início primeiro (Safari › Compartilhar).':'Este navegador não suporta notificações.','aviso'); renderNotif(); return; }
+    if(ehIOS()&&!instalado()){ toast('No iPhone, abra pelo ícone da Tela de Início pra ativar.','aviso'); renderNotif(); return; }
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){ toast('Permissão negada. Libere nas configurações do navegador.','aviso'); renderNotif(); return; }
+    localStorage.setItem('pf2_notif','1');
+    await inscreverPush();
+    renderNotif();
+    toast('Notificações ativadas! 🔔');
+}
+async function inscreverPush(){
+    if(!pushSuportado())return false;
+    try{
+        const reg=await navigator.serviceWorker.ready;
+        let sub=await reg.pushManager.getSubscription();
+        if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ParaUint8(VAPID_PUBLICA)});
+        const ok=await salvarInscricao(sub);
+        if(ok)localStorage.setItem('pf2_push','1'); else localStorage.removeItem('pf2_push');
+        return ok;
+    }catch(e){ console.warn('push',e); localStorage.removeItem('pf2_push'); return false; }
+}
+// guarda a inscrição deste aparelho na nuvem (precisa estar logado)
+async function salvarInscricao(sub){
+    if(!fbOk()||!usuarioAtual||!sub)return false;
+    const ref=fbDb.collection(COLECAO).doc(usuarioAtual.uid);
+    const id=idAparelho(); const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo';
+    await ref.set({push:{tz,subs:{[id]:{sub:JSON.parse(JSON.stringify(sub)),em:Date.now(),ua:navigator.userAgent.slice(0,120)}}}},{merge:true});
+    return true;
+}
+async function desativarNotificacoes(){
+    localStorage.removeItem('pf2_notif'); localStorage.removeItem('pf2_push');
+    try{
+        const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription(); if(sub)await sub.unsubscribe();
+        if(fbOk()&&usuarioAtual)await fbDb.collection(COLECAO).doc(usuarioAtual.uid).update({['push.subs.'+idAparelho()]:firebase.firestore.FieldValue.delete()});
+    }catch(e){console.warn(e);}
+    renderNotif(); toast('Notificações desativadas neste aparelho.');
+}
+function testarNotificacao(){ notificarLocal('🎯 Painel Foco','Notificações funcionando neste aparelho!','teste'); }
+function salvarOpcaoNotif(campo,val){ const n=nconf(); n[campo]=(typeof NOTIF_PADRAO[campo]==='boolean')?!!val:(typeof NOTIF_PADRAO[campo]==='number'?(parseInt(val)||0):val); salvar(); renderNotif(); }
+function notifLigado(){ return notifSuportado() && Notification.permission==='granted' && localStorage.getItem('pf2_notif')==='1'; }
+function renderNotif(){
+    const st=document.getElementById('notif-status'); if(!st)return;
+    const n=nconf(); const on=notifLigado();
+    const dica=document.getElementById('notif-dica');
+    let txt='';
+    if(!notifSuportado()) txt=ehIOS()?'No iPhone: abra no Safari, toque em Compartilhar › "Adicionar à Tela de Início" e ative pelo ícone.':'Este navegador não suporta notificações.';
+    else if(ehIOS()&&!instalado()) txt='No iPhone, as notificações só funcionam pelo app instalado: Safari › Compartilhar › "Adicionar à Tela de Início", depois abra pelo ícone.';
+    else if(Notification.permission==='denied') txt='As notificações estão bloqueadas para este site. Libere nas configurações do navegador/celular.';
+    else if(on && !usuarioAtual) txt='Entre na sua conta (abaixo) pra receber avisos com o app fechado. Sem conta, só avisa com o app aberto.';
+    dica.style.display=txt?'block':'none'; dica.innerText=txt;
+    const push=localStorage.getItem('pf2_push')==='1';
+    if(on && usuarioAtual && !push && !txt) txt='Este navegador não aceitou o push, então os avisos só chegam com o app aberto. Tente desativar e ativar de novo, ou use o app instalado.';
+    dica.style.display=txt?'block':'none'; dica.innerText=txt;
+    st.innerText=on?(usuarioAtual&&push?'Ativadas neste aparelho · chegam mesmo com o app fechado':'Ativadas · só com o app aberto'):'Desativadas neste aparelho';
+    document.getElementById('btn-notif').style.display=on?'none':'block';
+    document.getElementById('btn-notif-teste').style.display=on?'block':'none';
+    document.getElementById('btn-notif-off').style.display=on?'block':'none';
+    const linha=(campo,titulo,extra)=>`<div class="flex items-center justify-between gap-2 p-2.5 rounded-lg" style="background:var(--card2); border:1px solid var(--border2)">
+        <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer min-w-0"><input type="checkbox" ${n[campo]?'checked':''} onchange="salvarOpcaoNotif('${campo}',this.checked)" style="accent-color:#34d399; width:1rem; height:1rem"> ${titulo}</label>
+        <div class="flex items-center gap-1 shrink-0 text-[11px] text-slate-500">${extra||''}</div></div>`;
+    document.getElementById('notif-opcoes').innerHTML=
+        linha('blocos','📅 Início dos blocos da rotina',`<select onchange="salvarOpcaoNotif('blocosAntes',this.value)" class="bg-transparent text-slate-300 focus:outline-none">${[0,5,10,15,30].map(m=>`<option value="${m}" ${n.blocosAntes==m?'selected':''} style="background:#091525">${m?m+' min antes':'na hora'}</option>`).join('')}</select>`)+
+        linha('suplementos','💊 Remédio & suplementos',`se não marcou até <input type="time" value="${n.supHora}" onchange="salvarOpcaoNotif('supHora',this.value)" class="bg-transparent text-slate-300 focus:outline-none" style="width:4.6rem">`)+
+        linha('contas','🏦 Contas a vencer',`às <input type="time" value="${n.contasHora}" onchange="salvarOpcaoNotif('contasHora',this.value)" class="bg-transparent text-slate-300 focus:outline-none" style="width:4.6rem">`)+
+        linha('timer','⏱ Fim do Timer Foco','<span>com o app aberto</span>');
+}
+
+/* ── avisos calculados a partir dos dados (mesma lógica do servidor) ── */
+function avisosDevidos(agora){
+    const n=nconf(); const out=[];
+    const dia=hoje(); const min=agora.getHours()*60+agora.getMinutes();
+    if(n.blocos){
+        (estado.blocosPorDia[dia]||[]).forEach(b=>{
+            if(b.feito)return;
+            const alvo=horaParaMin(b.hora)-(n.blocosAntes||0);
+            if(min>=alvo && min<alvo+15) out.push({chave:`bloco:${dia}:${b.id}`,titulo:`${(CAT[b.cat]||CAT.pessoal).emoji} ${b.hora} · ${b.titulo}`,corpo:n.blocosAntes?`Começa em ${n.blocosAntes} min.`:'Hora de começar.'});
+        });
+    }
+    if(n.suplementos && min>=horaParaMin(n.supHora)){
+        const falta=(estado.suplementos||[]).filter(s=>!s.historico.includes(dia)).map(s=>s.nome);
+        if(falta.length) out.push({chave:`sup:${dia}`,titulo:'💊 Já tomou hoje?',corpo:'Falta marcar: '+falta.join(', ')});
+    }
+    if(n.contas && min>=horaParaMin(n.contasHora)){
+        const lim=n.contasDias||3; const itens=[];
+        fin().fixas.forEach(f=>{ if(f.pagoMes!==mesRef()){const dd=diasAteVenc(f.dia); if(dd<=lim)itens.push(`${f.nome} ${dd<0?'(venceu dia '+f.dia+')':dd===0?'(hoje)':'(em '+dd+'d)'}`);} });
+        fin().dividas.forEach(d=>{ if(!quitada(d)&&d.pagoMes!==mesRef()){const dd=diasAteVenc(d.dia); if(dd<=lim)itens.push(`${ehCartao(d)?'Fatura':'Parcela'} ${d.nome} ${dd<0?'(venceu dia '+d.dia+')':dd===0?'(hoje)':'(em '+dd+'d)'}`);} });
+        if(itens.length) out.push({chave:`contas:${dia}`,titulo:'🏦 Contas a vencer',corpo:itens.join(' · ')});
+    }
+    return out;
+}
+// marca de "já avisado" fica na nuvem também (push.enviados), pra não avisar duas vezes
+function mesclarAvisados(rem){ const env=jaAvisados(); let m=false; Object.keys(rem).forEach(k=>{if(!env[k]){env[k]=rem[k]; m=true;}}); if(m)localStorage.setItem('pf2_avisados',JSON.stringify(env)); }
+function jaAvisados(){ try{return JSON.parse(localStorage.getItem('pf2_avisados')||'{}');}catch(_){return {};} }
+function verificarAvisos(){
+    if(!notifLigado())return;
+    const env=jaAvisados(); const agora=new Date(); let mudou=false;
+    avisosDevidos(agora).forEach(a=>{ if(!env[a.chave]){ env[a.chave]=Date.now(); mudou=true; notificarLocal(a.titulo,a.corpo,a.chave); } });
+    // limpa marcas com mais de 3 dias
+    Object.keys(env).forEach(k=>{ if(Date.now()-env[k]>3*864e5){delete env[k]; mudou=true;} });
+    if(mudou){
+        localStorage.setItem('pf2_avisados',JSON.stringify(env));
+        if(fbOk()&&usuarioAtual){ const up={}; Object.keys(env).forEach(k=>up[k]=env[k]); fbDb.collection(COLECAO).doc(usuarioAtual.uid).set({push:{enviados:up}},{merge:true}).catch(()=>{}); }
+    }
+}
+// ao entrar na conta: renova a inscrição deste aparelho (ela pode mudar)
+function aoLogarNotif(){ if(notifLigado())inscreverPush().then(renderNotif); else renderNotif(); }
+
 /* ═══════════ APP INSTALÁVEL / OFFLINE ═══════════ */
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
     window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW não registrado',e)));
@@ -2253,6 +2397,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     iniciarFirebase();
     // atualiza a linha do "agora" a cada minuto
     setInterval(()=>{ if(document.getElementById('aba-hoje').classList.contains('active'))renderTimeline(); },60000);
+    setTimeout(verificarAvisos,3000); setInterval(verificarAvisos,30000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)verificarAvisos();});
 });
 </script>
 </body>
