@@ -78,6 +78,15 @@
     #mini-modal-box{background:var(--card); border:1px solid var(--border); border-radius:1rem; padding:1.5rem; width:100%; max-width:380px; box-shadow:0 24px 48px rgba(0,0,0,.7);}
     .fa-spin{animation:spin 1s linear infinite; display:inline-block;}
     @keyframes spin{to{transform:rotate(360deg);}}
+    /* assistente de IA */
+    #ia-msgs{display:flex; flex-direction:column; gap:.6rem; min-height:40vh; max-height:calc(100vh - 19rem); overflow-y:auto; padding:.25rem;}
+    .ia-b{max-width:88%; padding:.6rem .85rem; border-radius:.9rem; font-size:.85rem; line-height:1.45; white-space:pre-wrap; word-wrap:break-word;}
+    .ia-b.eu{align-self:flex-end; background:var(--accent2); color:#fff; border-bottom-right-radius:.25rem;}
+    .ia-b.ia{align-self:flex-start; background:var(--card2); border:1px solid var(--border2); color:#e2e8f0; border-bottom-left-radius:.25rem;}
+    .ia-b.erro{align-self:flex-start; background:rgba(248,113,113,.08); border:1px solid rgba(248,113,113,.35); color:#fca5a5;}
+    .ia-acao{align-self:flex-start; max-width:88%; padding:.7rem .85rem; border-radius:.8rem; background:rgba(52,211,153,.06); border:1px solid rgba(52,211,153,.3); font-size:.82rem; color:#d1fae5;}
+    .ia-acao .ia-acao-bts{display:flex; gap:.5rem; margin-top:.55rem;}
+    .ia-sug{display:inline-block; padding:.4rem .7rem; margin:.2rem; border-radius:999px; font-size:.75rem; background:var(--card2); border:1px solid var(--border2); color:#94a3b8; cursor:pointer;}
 </style>
 </head>
 <body class="min-h-screen flex">
@@ -103,6 +112,7 @@
             <div class="nav-section">Controle</div>
             <button onclick="mudarAba('financas')" id="btn-financas" class="nav-btn"><span class="icon">🏦</span> Finanças</button>
             <button onclick="mudarAba('saude')" id="btn-saude" class="nav-btn"><span class="icon">🏋️</span> Saúde</button>
+            <button onclick="mudarAba('ia')" id="btn-ia" class="nav-btn"><span class="icon">🤖</span> Assistente IA</button>
 
             <div class="nav-section">Sistema</div>
             <button onclick="mudarAba('config')" id="btn-config" class="nav-btn"><span class="icon">⚙️</span> Conta & Backup</button>
@@ -576,6 +586,25 @@
     </div>
 
     <!-- ════════ ABA: CONFIG ════════ -->
+    <!-- ════════ ABA: ASSISTENTE IA ════════ -->
+    <div id="aba-ia" class="tab-content space-y-4">
+        <div class="card p-4 md:p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2.5 pb-3" style="border-bottom:1px solid var(--border2)">
+                <div class="flex items-center gap-2.5">
+                    <div class="h-9 w-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 grid place-items-center">🤖</div>
+                    <div><h2 class="font-bold text-slate-100 text-sm">Assistente IA</h2><p class="text-[10px] text-slate-500">Lê seus dados e faz coisas por você (Gemini grátis)</p></div>
+                </div>
+                <button onclick="iaLimpar()" class="btn-ghost px-2.5 py-1.5 text-xs shrink-0" style="white-space:nowrap">Nova conversa</button>
+            </div>
+            <div id="ia-msgs"></div>
+            <div class="flex gap-2">
+                <textarea id="ia-input" rows="1" class="input-base" style="resize:none; max-height:7rem" placeholder="Pergunte ou peça algo..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault(); iaEnviar();}" oninput="this.style.height='auto'; this.style.height=this.scrollHeight+'px'"></textarea>
+                <button id="ia-btn" onclick="iaEnviar()" class="btn-primary shrink-0" style="padding:.55rem .9rem">Enviar</button>
+            </div>
+            <p class="text-[10px] text-slate-500">No plano grátis, o Google pode usar as conversas para melhorar a IA. Seus dados do app vão junto com cada pergunta.</p>
+        </div>
+    </div>
+
     <div id="aba-config" class="tab-content space-y-5">
         <div class="card p-5 space-y-3">
             <div class="flex items-center gap-2.5 pb-3" style="border-bottom:1px solid var(--border2)">
@@ -787,6 +816,7 @@ function mudarAba(id){
     if(id==='modelos'){renderModelos(); renderGridSemana();}
     if(id==='financas'){finSeed(); renderFinancas();}
     if(id==='saude'){seedSaude(); renderSaude();}
+    if(id==='ia'){iaBoasVindas(); setTimeout(()=>document.getElementById('ia-input').focus(),150);}
     if(id==='config'){const n=document.getElementById('config-nome'); if(n)n.value=estado.nome||''; renderDescartado(); renderNotif();}
     const fab=document.querySelector('.fab'); if(fab)fab.style.display=(id==='hoje')?'':'none';
     window.scrollTo({top:0,behavior:'smooth'});
@@ -1304,6 +1334,178 @@ function prunarDias(){
     });
 }
 function renderTudo(){renderTimeline(); renderHabitos(); seedSuplementos(); renderSuplementos(); renderTarefas(); renderModelos(); renderGridSemana(); checarSugestaoDia(); finSeed(); renderFinancas(); seedSaude(); renderSaude();}
+
+/* ═══════════ ASSISTENTE IA (Gemini via /api/ia) ═══════════ */
+let iaHist=[], iaPendentes=[], iaOcupado=false;
+const IA_SUGESTOES=['O que falta hoje?','Quanto gastei esse mês?','Monta minha rotina de amanhã','Gastei 35 no mercado','Bebi 500ml de água'];
+function iaDataKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function iaAmanha(){const d=new Date(); d.setDate(d.getDate()+1); return iaDataKey(d);}
+// resumo compacto dos dados do app para a IA
+function iaContexto(){
+    const agora=new Date(), hj=hoje(), f=fin(), s=saude(), w=String(agora.getDay()), wa=String((agora.getDay()+1)%7);
+    const env=id=>{const e=envPorId(id); return e?e.nome:'';};
+    const conta=id=>{const c=contaPorId(id); return c?c.nome:'';};
+    const movs=f.movimentos.slice().sort((a,b)=>b.data-a.data).slice(0,80).map(m=>({tipo:m.tipo,desc:m.desc,valor:m.valor,conta:conta(m.contaId),envelope:env(m.envelopeId),data:iaDataKey(new Date(m.data))}));
+    const mods=id=>{const m=estado.modelos.find(x=>x.id===id); return m?m.nome:null;};
+    const ctx={
+        agora:agora.toLocaleString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+        nome:estado.nome||'',
+        rotinaHoje:(estado.blocosPorDia[hj]||[]).slice().sort((a,b)=>a.hora.localeCompare(b.hora)).map(b=>({hora:b.hora,titulo:b.titulo,cat:b.cat,feito:!!b.feito})),
+        rotinaAmanha:(estado.blocosPorDia[iaAmanha()]||[]).map(b=>({hora:b.hora,titulo:b.titulo,cat:b.cat})),
+        rotinasModelo:estado.modelos.map(m=>({nome:m.nome,blocos:(m.blocos||[]).map(b=>b.hora+' '+b.titulo)})),
+        modeloDeHoje:mods(estado.modeloPorDia[w]), modeloDeAmanha:mods(estado.modeloPorDia[wa]),
+        pendencias:estado.tarefas.map(t=>({id:t.id,texto:t.texto,feito:!!t.feito})),
+        habitos:estado.habitos.map(h=>({id:h.id,nome:h.nome,feitoHoje:h.historico.includes(hj),sequencia:streakHabito(h)})),
+        suplementos:(estado.suplementos||[]).map(x=>({id:x.id,nome:x.nome,tomouHoje:x.historico.includes(hj)})),
+        financas:{
+            contas:f.contas.map(c=>({id:c.id,nome:c.nome,saldo:c.saldo})), patrimonio:r2(patrimonio()),
+            envelopes:f.envelopes.map(e=>({id:e.id,nome:e.nome,limite:e.limite,gastoNoMes:e.gasto})),
+            entrouNoMes:r2(entrouMes()), saiuNoMes:r2(saiuMes()),
+            ultimosMovimentos:movs,
+            contasFixas:(f.fixas||[]).map(x=>({nome:x.nome,valor:x.valor,diaVencimento:x.dia,pagaEsteMes:x.pagoMes===mesRef()})),
+            dividas:(f.dividas||[]).map(d=>({nome:d.nome,tipo:d.tipo,saldoDevedor:saldoDe(d),compromissoMes:compromissoMes(d),diaVencimento:d.dia,pagaEsteMes:d.pagoMes===mesRef(),parcelasRestantes:d.restantes,jurosMes:d.juros})),
+            colchao:f.colchao, historicoMeses:(f.historico||[]).slice(-6)
+        },
+        saude:{
+            treinoDeHoje:s.treinos[w]||null, treinoDeAmanha:s.treinos[wa]||null,
+            aguaHojeMl:s.agua[hj]||0, metaAguaMl:s.aguaMeta,
+            refeicoes:s.refeicoes.map(r=>({nome:r.nome,hora:r.hora,itens:r.itens,kcal:r.kcal,prot:r.prot})), metasDieta:s.metas,
+            pesoRecente:s.peso.slice(-10)
+        }
+    };
+    return JSON.stringify(ctx);
+}
+function iaRolar(){const el=document.getElementById('ia-msgs'); el.scrollTop=el.scrollHeight;}
+function iaBolha(txt,tipo){
+    const el=document.createElement('div'); el.className='ia-b '+tipo; el.textContent=txt;
+    document.getElementById('ia-msgs').appendChild(el); iaRolar(); return el;
+}
+function iaBoasVindas(){
+    const box=document.getElementById('ia-msgs'); if(!box||box.childElementCount)return;
+    iaBolha('Oi'+(estado.nome?', '+estado.nome:'')+'! Posso responder sobre sua rotina, finanças e saúde, e também criar pendências, lançar gastos ou montar sua rotina. Tente:','ia');
+    const s=document.createElement('div');
+    s.innerHTML=IA_SUGESTOES.map(t=>`<span class="ia-sug">${escapeHTML(t)}</span>`).join('');
+    s.querySelectorAll('.ia-sug').forEach(b=>b.addEventListener('click',()=>{document.getElementById('ia-input').value=b.textContent; iaEnviar();}));
+    box.appendChild(s);
+}
+function iaLimpar(){iaHist=[]; iaPendentes=[]; document.getElementById('ia-msgs').innerHTML=''; iaBoasVindas();}
+function iaSetOcupado(v){iaOcupado=v; const b=document.getElementById('ia-btn'); b.disabled=v; b.innerHTML=v?'<span class="fa-spin">⏳</span>':'Enviar';}
+async function iaChamar(){
+    if(!fbOk()||!usuarioAtual)throw new Error('Entre na sua conta (Conta & Backup) para usar o assistente.');
+    if(!navigator.onLine)throw new Error('Sem internet agora.');
+    const token=await usuarioAtual.getIdToken();
+    const r=await fetch('/api/ia',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({historico:iaHist,contexto:iaContexto()})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.erro||('Erro '+r.status));
+    return d.parts||[];
+}
+// recebe a resposta do modelo: mostra o texto e transforma pedidos de ação em cartões de confirmação
+function iaReceber(parts){
+    if(!parts.length){iaBolha('Não consegui responder isso. Tente de outro jeito.','erro'); return;}
+    iaHist.push({role:'model',parts});
+    const txt=parts.filter(p=>p.text&&!p.thought).map(p=>p.text).join('').trim();
+    if(txt)iaBolha(txt,'ia');
+    const chamadas=parts.filter(p=>p.functionCall).map(p=>p.functionCall);
+    iaPendentes=chamadas.map(c=>({nome:c.name,args:c.args||{},id:c.id,resultado:null}));
+    iaPendentes.forEach(iaCartaoAcao);
+}
+function iaDescreverAcao(a){
+    const g=a.args, cat=CAT[g.categoria]||CAT.pessoal;
+    switch(a.nome){
+        case 'criar_pendencia': return '📝 Criar pendência: "'+g.texto+'"';
+        case 'concluir_pendencia': {const t=estado.tarefas.find(x=>x.id===Number(g.id)); return '✅ Marcar como feita: "'+(t?t.texto:'?')+'"';}
+        case 'lancar_gasto': {const c=contaPorId(Number(g.contaId)), e=envPorId(Number(g.envelopeId)); return '💸 Lançar gasto de '+brl(g.valor)+': '+g.descricao+' · '+(c?c.nome:'?')+(e?' · '+e.nome:'');}
+        case 'lancar_entrada': {const c=contaPorId(Number(g.contaId)); return '💰 Lançar entrada de '+brl(g.valor)+': '+g.descricao+' · '+(c?c.nome:'?');}
+        case 'adicionar_bloco': return cat.emoji+' Adicionar na rotina de '+(g.dia==='amanha'?'amanhã':'hoje')+': '+g.hora+' '+g.titulo;
+        case 'registrar_agua': return '💧 Somar '+g.ml+' ml de água hoje';
+        case 'registrar_peso': return '⚖️ Registrar peso de hoje: '+g.kg+' kg';
+        case 'marcar_habito': {const h=estado.habitos.find(x=>x.id===Number(g.id)); return '🔥 Marcar hábito feito: '+(h?h.nome:'?');}
+        case 'marcar_suplemento': {const x=(estado.suplementos||[]).find(y=>y.id===Number(g.id)); return '💊 Marcar como tomado: '+(x?x.nome:'?');}
+    }
+    return 'Ação: '+a.nome;
+}
+// aplica a ação no app; devolve um texto com o resultado (vai de volta para a IA)
+function iaExecutar(a){
+    const g=a.args, hj=hoje();
+    switch(a.nome){
+        case 'criar_pendencia': {const t=String(g.texto||'').trim(); if(!t)return 'erro: texto vazio'; estado.tarefas.push({id:uid(),texto:t,feito:false}); renderTarefas(); break;}
+        case 'concluir_pendencia': {const t=estado.tarefas.find(x=>x.id===Number(g.id)); if(!t)return 'erro: pendência não encontrada'; t.feito=true; renderTarefas(); break;}
+        case 'lancar_gasto': case 'lancar_entrada': {
+            const v=r2(parseFloat(g.valor)), c=contaPorId(Number(g.contaId))||fin().contas[0];
+            if(!(v>0)||!c)return 'erro: valor ou conta inválidos';
+            const desc=String(g.descricao||'').trim()||(a.nome==='lancar_gasto'?'Gasto':'Entrada');
+            if(a.nome==='lancar_gasto'){
+                const e=envPorId(Number(g.envelopeId));
+                c.saldo=r2(c.saldo-v); if(e)e.gasto=r2(e.gasto+v);
+                fin().movimentos.push({id:uid(),tipo:'saida',desc,valor:v,contaId:c.id,envelopeId:e?e.id:null,data:Date.now()});
+            }else{
+                c.saldo=r2(c.saldo+v);
+                fin().movimentos.push({id:uid(),tipo:'entrada',desc,valor:v,contaId:c.id,origem:'outro',data:Date.now()});
+            }
+            renderFinancas(); break;
+        }
+        case 'adicionar_bloco': {
+            const hora=/^\d{1,2}:\d{2}$/.test(g.hora||'')?String(g.hora).padStart(5,'0'):null; const titulo=String(g.titulo||'').trim();
+            if(!hora||!titulo)return 'erro: hora ou título inválidos';
+            const k=g.dia==='amanha'?iaAmanha():hj;
+            if(!estado.blocosPorDia[k])estado.blocosPorDia[k]=[];
+            estado.blocosPorDia[k].push({id:uid(),hora,titulo,cat:CAT[g.categoria]?g.categoria:'pessoal',feito:false});
+            renderTimeline(); break;
+        }
+        case 'registrar_agua': {const ml=parseInt(g.ml)||0; if(ml<=0)return 'erro: quantidade inválida'; const s=saude(); s.agua[hj]=(s.agua[hj]||0)+ml; renderAgua(); break;}
+        case 'registrar_peso': {
+            const kg=parseFloat(g.kg); if(!(kg>0))return 'erro: peso inválido';
+            const s=saude(); const ex=s.peso.find(p=>p.data===hj); if(ex)ex.valor=kg; else s.peso.push({data:hj,valor:kg});
+            s.peso.sort((x,y)=>x.data.localeCompare(y.data)); renderPeso(); break;
+        }
+        case 'marcar_habito': {const h=estado.habitos.find(x=>x.id===Number(g.id)); if(!h)return 'erro: hábito não encontrado'; if(!h.historico.includes(hj))h.historico.push(hj); renderHabitos(); break;}
+        case 'marcar_suplemento': {const x=(estado.suplementos||[]).find(y=>y.id===Number(g.id)); if(!x)return 'erro: não encontrado'; if(!x.historico.includes(hj))x.historico.push(hj); renderSuplementos(); break;}
+        default: return 'erro: ação desconhecida';
+    }
+    salvar(); return 'feito';
+}
+function iaCartaoAcao(a){
+    const el=document.createElement('div'); el.className='ia-acao';
+    el.innerHTML=`<div>${escapeHTML(iaDescreverAcao(a))}</div><div class="ia-acao-bts"><button class="btn-primary px-3 py-1.5 text-xs">Confirmar</button><button class="btn-ghost px-3 py-1.5 text-xs">Cancelar</button></div>`;
+    const [ok,no]=el.querySelectorAll('button');
+    const fim=(res,label)=>{
+        if(a.resultado)return; a.resultado=res;
+        el.querySelector('.ia-acao-bts').outerHTML=`<div class="text-[11px] mt-1.5" style="color:${res==='feito'?'#34d399':'#94a3b8'}">${escapeHTML(label)}</div>`;
+        if(iaPendentes.length&&iaPendentes.every(p=>p.resultado))iaResponderAcoes(true);
+    };
+    ok.addEventListener('click',()=>{const r=iaExecutar(a); fim(r,r==='feito'?'✓ Feito':'Não deu: '+r.replace(/^erro: /,''));});
+    no.addEventListener('click',()=>fim('cancelado pelo usuário','Cancelado'));
+    a.el=el; a.fim=fim;
+    document.getElementById('ia-msgs').appendChild(el); iaRolar();
+}
+// devolve os resultados das ações para a IA (o Gemini exige isso antes da próxima mensagem)
+function iaRespostasAcoes(){
+    const parts=iaPendentes.map(a=>({functionResponse:Object.assign({name:a.nome,response:{resultado:a.resultado||'cancelado pelo usuário'}},a.id?{id:a.id}:{})}));
+    iaPendentes=[]; return parts;
+}
+async function iaResponderAcoes(pedirResposta){
+    const parts=iaRespostasAcoes(); if(!parts.length)return;
+    iaHist.push({role:'user',parts});
+    if(!pedirResposta)return;
+    iaSetOcupado(true);
+    try{ const p=await iaChamar(); const txt=p.filter(x=>x.text&&!x.thought).map(x=>x.text).join('').trim(); if(p.some(x=>x.functionCall)||txt)iaReceber(p); else iaHist.push({role:'model',parts:[{text:'Ok.'}]}); }
+    catch(e){ iaHist.push({role:'model',parts:[{text:'Ok.'}]}); }
+    finally{ iaSetOcupado(false); }
+}
+async function iaEnviar(){
+    const inp=document.getElementById('ia-input'); const t=inp.value.trim();
+    if(!t||iaOcupado)return;
+    inp.value=''; inp.style.height='auto';
+    // ações ainda sem resposta: conta como canceladas
+    iaPendentes.forEach(a=>{ if(!a.resultado&&a.el){ a.resultado='ignorado pelo usuário'; const b=a.el.querySelector('.ia-acao-bts'); if(b)b.outerHTML='<div class="text-[11px] mt-1.5" style="color:#94a3b8">Ignorado</div>'; } });
+    const pend=iaRespostasAcoes();
+    iaBolha(t,'eu');
+    iaHist.push({role:'user',parts:pend.concat([{text:t}])});
+    iaSetOcupado(true);
+    try{ iaReceber(await iaChamar()); }
+    catch(e){ iaHist.pop(); iaBolha(e.message||'Algo deu errado.','erro'); }
+    finally{ iaSetOcupado(false); }
+}
 
 /* ═══════════ FINANÇAS ═══════════ */
 function r2(x){return Math.round((x||0)*100)/100;}
