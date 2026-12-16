@@ -377,29 +377,93 @@
     <!-- ════════ ABA: SAÚDE ════════ -->
     <div id="aba-saude" class="tab-content space-y-5">
 
-        <!-- Treino do dia -->
-        <div class="card p-5 space-y-4">
-            <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="flex items-center gap-2.5">
-                    <div class="h-9 w-9 rounded-xl bg-rose-500/10 border border-rose-500/30 grid place-items-center">🏋️</div>
-                    <div>
-                        <h2 class="font-bold text-slate-100 text-sm">Treino</h2>
-                        <p class="text-[10px] text-slate-500">Edite séries, reps e carga · marque o que fez</p>
+        <div class="seg">
+            <button onclick="sauSub('treino')" id="sau-tab-treino" class="on">🏋️ Treino</button>
+            <button onclick="sauSub('dieta')" id="sau-tab-dieta">🥗 Dieta</button>
+            <button onclick="sauSub('corpo')" id="sau-tab-corpo">⚖️ Corpo</button>
+        </div>
+
+        <div id="sau-treino" class="sau-sub space-y-4">
+            <div id="treino-semana" class="grid grid-cols-7 gap-1.5"></div>
+
+            <div class="card p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div id="treino-dia-nome" class="text-[11px] font-bold text-rose-300 uppercase tracking-wide">—</div>
+                        <input type="text" id="treino-grupo" placeholder="Nome do treino (ex: Peito e Tríceps)" class="bg-transparent focus:outline-none font-bold text-slate-100 text-lg w-full" style="border:none; padding:0" onchange="salvarGrupoTreino()">
+                    </div>
+                    <div id="treino-prog" class="text-right shrink-0"></div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="toggleDescanso()" id="btn-descanso" class="chip-cat">😴 Dia de descanso</button>
+                    <button onclick="copiarTreinoDe()" class="chip-cat">📋 Copiar de outro dia</button>
+                    <button onclick="treinoParaRotina()" class="chip-cat">📅 Pôr na rotina de hoje</button>
+                </div>
+
+                <div id="treino-corpo" class="space-y-4">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wide">💪 Musculação</h3>
+                            <span class="text-[10px] text-slate-500">séries × reps · kg</span>
+                        </div>
+                        <div id="lista-exercicios" class="space-y-2"></div>
+                        <div class="flex gap-2">
+                            <input type="text" id="ex-novo" placeholder="Novo exercício (ex: Supino reto)" class="input-base flex-1" onkeypress="if(event.key==='Enter')addExercicio()">
+                            <button onclick="addExercicio()" class="btn-primary px-4">+</button>
+                        </div>
+                    </div>
+                    <div class="space-y-2 pt-3" style="border-top:1px solid var(--border2)">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wide">🏃 Cardio</h3>
+                            <span class="text-[10px] text-slate-500">minutos · km (opcional)</span>
+                        </div>
+                        <div id="lista-cardio" class="space-y-2"></div>
+                        <div class="flex gap-2">
+                            <input type="text" id="cardio-novo" list="cardio-tipos" placeholder="Novo cardio (ex: Esteira)" class="input-base flex-1" onkeypress="if(event.key==='Enter')addCardio()">
+                            <datalist id="cardio-tipos"><option>Esteira</option><option>Bike</option><option>Corrida</option><option>Caminhada</option><option>Escada</option><option>Elíptico</option><option>Pular corda</option><option>HIIT</option></datalist>
+                            <button onclick="addCardio()" class="btn-primary px-4">+</button>
+                        </div>
                     </div>
                 </div>
-                <select id="treino-dia-sel" class="input-base" style="width:auto" onchange="renderTreino()"></select>
+                <div id="treino-descanso-msg" class="text-center py-6 text-slate-500 text-sm" style="display:none">😴 Dia de descanso. Recupera que amanhã tem mais.</div>
             </div>
-            <div class="flex items-center gap-2">
-                <span class="text-[11px] text-slate-500 shrink-0">Grupo:</span>
-                <input type="text" id="treino-grupo" placeholder="Ex: Peito e Tríceps" class="input-base flex-1" onchange="salvarGrupoTreino()">
-            </div>
-            <div id="lista-exercicios" class="space-y-2"></div>
-            <div class="flex gap-2">
-                <button onclick="addExercicio()" class="btn-ghost flex-1 py-2 text-xs">+ Exercício</button>
-                <button onclick="treinoParaRotina()" class="btn-primary flex-1 py-2 text-xs">📅 Jogar na minha rotina</button>
+
+            <div class="card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-slate-100 text-sm">📈 Evolução de carga</h3>
+                    <span class="text-[10px] text-slate-500">guarda a carga quando você marca o exercício</span>
+                </div>
+                <div id="treino-evolucao" class="space-y-1.5"></div>
             </div>
         </div>
 
+        <div id="sau-dieta" class="sau-sub space-y-5" style="display:none">
+        <!-- Dieta -->
+        <div class="card p-5 space-y-4">
+            <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
+                <div class="flex items-center gap-2.5">
+                    <div class="h-9 w-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 grid place-items-center">🥗</div>
+                    <div><h2 class="font-bold text-slate-100 text-sm">Dieta de hoje</h2><p class="text-[10px] text-slate-500">Marque o que comeu · macros somam embaixo</p></div>
+                </div>
+                <button onclick="editarMetasDieta()" class="btn-ghost px-3 py-1.5 text-xs">Metas</button>
+            </div>
+            <!-- totais -->
+            <div class="grid grid-cols-4 gap-2">
+                <div class="rounded-xl p-2 text-center" style="background:var(--card2); border:1px solid var(--border2)"><div class="text-[9px] text-slate-400 uppercase">kcal</div><div id="dieta-kcal" class="text-sm font-black text-emerald-400">0</div><div id="dieta-kcal-meta" class="text-[9px] text-slate-600">/0</div></div>
+                <div class="rounded-xl p-2 text-center" style="background:var(--card2); border:1px solid var(--border2)"><div class="text-[9px] text-slate-400 uppercase">Prot</div><div id="dieta-prot" class="text-sm font-black text-sky-400">0</div><div id="dieta-prot-meta" class="text-[9px] text-slate-600">/0g</div></div>
+                <div class="rounded-xl p-2 text-center" style="background:var(--card2); border:1px solid var(--border2)"><div class="text-[9px] text-slate-400 uppercase">Carb</div><div id="dieta-carb" class="text-sm font-black text-amber-400">0</div><div class="text-[9px] text-slate-600">g</div></div>
+                <div class="rounded-xl p-2 text-center" style="background:var(--card2); border:1px solid var(--border2)"><div class="text-[9px] text-slate-400 uppercase">Gord</div><div id="dieta-gord" class="text-sm font-black text-rose-400">0</div><div class="text-[9px] text-slate-600">g</div></div>
+            </div>
+            <div id="lista-refeicoes" class="space-y-2"></div>
+            <div class="flex gap-2">
+                <button onclick="addRefeicao()" class="btn-ghost flex-1 py-2 text-xs">+ Refeição</button>
+                <button onclick="refeicoesParaRotina()" class="btn-primary flex-1 py-2 text-xs">📅 Jogar na minha rotina</button>
+            </div>
+        </div>
+
+        </div>
+
+        <div id="sau-corpo" class="sau-sub space-y-5" style="display:none">
         <!-- Água -->
         <div class="card p-5 space-y-3">
             <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
@@ -425,29 +489,6 @@
             </div>
         </div>
 
-        <!-- Dieta -->
-        <div class="card p-5 space-y-4">
-            <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="flex items-center gap-2.5">
-                    <div class="h-9 w-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 grid place-items-center">🥗</div>
-                    <div><h2 class="font-bold text-slate-100 text-sm">Dieta de hoje</h2><p class="text-[10px] text-slate-500">Marque o que comeu · macros somam embaixo</p></div>
-                </div>
-                <button onclick="editarMetasDieta()" class="btn-ghost px-3 py-1.5 text-xs">Metas</button>
-            </div>
-            <!-- totais -->
-            <div class="grid grid-cols-4 gap-2">
-                <div class="rounded-xl p-2 text-center" style="background:var(--card2); border:1px solid var(--border2)"><div class="text-[9px] text-slate-400 uppercase">kcal</div><div id="dieta-kcal" class="text-sm font-black text-emerald-400">0</div><div id="dieta-kcal-meta" class="text-[9px] text-slate-600">/0</div></div>
-                <div class="rounded-xl p-2 text-center" style="background:var(--card2); border:1px solid var(--border2)"><div class="text-[9px] text-slate-400 uppercase">Prot</div><div id="dieta-prot" class="text-sm font-black text-sky-400">0</div><div id="dieta-prot-meta" class="text-[9px] text-slate-600">/0g</div></div>
-                <div class="rounded-xl p-2 text-center" style="background:var(--card2); border:1px solid var(--border2)"><div class="text-[9px] text-slate-400 uppercase">Carb</div><div id="dieta-carb" class="text-sm font-black text-amber-400">0</div><div class="text-[9px] text-slate-600">g</div></div>
-                <div class="rounded-xl p-2 text-center" style="background:var(--card2); border:1px solid var(--border2)"><div class="text-[9px] text-slate-400 uppercase">Gord</div><div id="dieta-gord" class="text-sm font-black text-rose-400">0</div><div class="text-[9px] text-slate-600">g</div></div>
-            </div>
-            <div id="lista-refeicoes" class="space-y-2"></div>
-            <div class="flex gap-2">
-                <button onclick="addRefeicao()" class="btn-ghost flex-1 py-2 text-xs">+ Refeição</button>
-                <button onclick="refeicoesParaRotina()" class="btn-primary flex-1 py-2 text-xs">📅 Jogar na minha rotina</button>
-            </div>
-        </div>
-
         <!-- Peso -->
         <div class="card p-5 space-y-4">
             <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
@@ -459,6 +500,7 @@
             </div>
             <div id="peso-grafico"></div>
             <div id="peso-lista" class="space-y-1"></div>
+        </div>
         </div>
     </div>
 
@@ -1811,68 +1853,147 @@ function seedSaude(){
     }
 }
 
-/* ── TREINO ── */
-function treinoDoDia(w){const s=saude(); if(!s.treinos[w])s.treinos[w]={grupo:'',exercicios:[]}; return s.treinos[w];}
-function salvarGrupoTreino(){treinoDoDia(treinoDiaSel).grupo=document.getElementById('treino-grupo').value; salvar();}
-function addExercicio(){
-    miniModalInput('Nome do exercício:','text',nome=>{
-        nome=String(nome).trim(); if(!nome)return;
-        treinoDoDia(treinoDiaSel).exercicios.push({id:uid(),nome,series:3,reps:'12',carga:0});
-        renderTreino(); salvar();
-    });
+/* ── TREINO (fixo por dia da semana: musculação + cardio) ── */
+const ORDEM_SEM=[1,2,3,4,5,6,0];
+const DIAS_CURTO=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+let sauSubAtual='treino';
+function sauSub(id){
+    sauSubAtual=id;
+    ['treino','dieta','corpo'].forEach(s=>{document.getElementById('sau-'+s).style.display=s===id?'':'none'; document.getElementById('sau-tab-'+s).classList.toggle('on',s===id);});
+    renderSaude(); window.scrollTo({top:0,behavior:'smooth'});
 }
+function treinoDoDia(w){const s=saude(); if(!s.treinos[w])s.treinos[w]={grupo:'',exercicios:[]}; const t=s.treinos[w]; if(!t.exercicios)t.exercicios=[]; if(!t.cardio)t.cardio=[]; return t;}
+function ehHojeSel(){return treinoDiaSel===new Date().getDay();}
+function feitosHoje(){const s=saude(); if(!s.treinoFeito)s.treinoFeito={}; return s.treinoFeito[hoje()]||(s.treinoFeito[hoje()]=[]);}
+function selDiaTreino(w){treinoDiaSel=w; renderTreino();}
+function salvarGrupoTreino(){treinoDoDia(treinoDiaSel).grupo=document.getElementById('treino-grupo').value.trim(); renderTreino(); salvar();}
+function toggleDescanso(){const t=treinoDoDia(treinoDiaSel); t.descanso=!t.descanso; renderTreino(); salvar();}
+function addExercicio(){
+    const inp=document.getElementById('ex-novo'); const nome=inp.value.trim(); if(!nome){inp.focus(); return;}
+    treinoDoDia(treinoDiaSel).exercicios.push({id:uid(),nome,series:3,reps:'12',carga:0,obs:''});
+    inp.value=''; renderTreino(); salvar(); inp.focus();
+}
+function addCardio(){
+    const inp=document.getElementById('cardio-novo'); const nome=inp.value.trim(); if(!nome){inp.focus(); return;}
+    treinoDoDia(treinoDiaSel).cardio.push({id:uid(),nome,min:20,km:0});
+    inp.value=''; renderTreino(); salvar();
+}
+function itemTreino(id){const t=treinoDoDia(treinoDiaSel); return t.exercicios.find(e=>e.id===id)||t.cardio.find(e=>e.id===id);}
 function editarExercicioCampo(id,campo,val){
-    const ex=treinoDoDia(treinoDiaSel).exercicios.find(e=>e.id===id); if(!ex)return;
-    if(campo==='carga'||campo==='series')ex[campo]=parseFloat(val)||0; else ex[campo]=val;
-    salvar();
-    if(campo==='carga')renderTreino();
+    const ex=itemTreino(id); if(!ex)return;
+    ex[campo]=['carga','series','min','km'].includes(campo)?(parseFloat(String(val).replace(',','.'))||0):String(val).trim();
+    if(campo==='carga'&&ehHojeSel()&&feitosHoje().includes(id))registrarCarga(ex);
+    salvar(); if(campo==='carga')renderTreino();
 }
 function renomearExercicio(id){
-    const ex=treinoDoDia(treinoDiaSel).exercicios.find(e=>e.id===id); if(!ex)return;
-    miniModalInput('Nome do exercício:','text',v=>{v=String(v).trim(); if(v){ex.nome=v; renderTreino(); salvar();}});
+    const ex=itemTreino(id); if(!ex)return;
+    miniModalInput('Nome:','text',v=>{v=String(v).trim(); if(v){ex.nome=v; renderTreino(); salvar();}});
+    setTimeout(()=>{const i=document.getElementById('mini-modal-input'); if(i)i.value=ex.nome;},60);
 }
-function toggleExercicioFeito(id){
-    const s=saude(); const d=hoje(); if(!s.treinoFeito[d])s.treinoFeito[d]=[];
-    const i=s.treinoFeito[d].indexOf(id);
-    if(i>=0)s.treinoFeito[d].splice(i,1); else s.treinoFeito[d].push(id);
-    renderTreino(); salvar();
+function moverExercicio(id,dir){
+    const l=treinoDoDia(treinoDiaSel).exercicios; const i=l.findIndex(e=>e.id===id), j=i+dir;
+    if(i<0||j<0||j>=l.length)return; [l[i],l[j]]=[l[j],l[i]]; renderTreino(); salvar();
 }
 function removerExercicio(id){
-    const t=treinoDoDia(treinoDiaSel); t.exercicios=t.exercicios.filter(e=>e.id!==id); renderTreino(); salvar();
+    const t=treinoDoDia(treinoDiaSel); const ex=itemTreino(id);
+    miniModalConfirmar(`Tirar "${ex?ex.nome:''}" deste treino?`,()=>{t.exercicios=t.exercicios.filter(e=>e.id!==id); t.cardio=t.cardio.filter(e=>e.id!==id); renderTreino(); salvar();});
+}
+// histórico de carga por nome de exercício: saude.cargas[nome] = [{data,kg}]
+function registrarCarga(ex){
+    if(!(ex.carga>0))return; const s=saude(); if(!s.cargas)s.cargas={};
+    const k=ex.nome.trim().toLowerCase(); const l=s.cargas[k]||(s.cargas[k]=[]);
+    const d=hoje(); const r=l.find(x=>x.data===d); if(r)r.kg=ex.carga; else l.push({data:d,kg:ex.carga,nome:ex.nome});
+    l.sort((a,b)=>a.data.localeCompare(b.data)); if(l.length>60)l.splice(0,l.length-60);
+}
+function toggleExercicioFeito(id){
+    if(!ehHojeSel()){toast('Só dá pra marcar o treino de hoje.','aviso'); return;}
+    const f=feitosHoje(); const i=f.indexOf(id);
+    if(i>=0)f.splice(i,1); else { f.push(id); const ex=treinoDoDia(treinoDiaSel).exercicios.find(e=>e.id===id); if(ex)registrarCarga(ex); }
+    renderTreino(); salvar();
+    const t=treinoDoDia(treinoDiaSel), tot=t.exercicios.length+t.cardio.length;
+    if(i<0&&tot>0&&[...t.exercicios,...t.cardio].every(e=>f.includes(e.id)))toast('Treino completo! 💪');
+}
+function copiarTreinoDe(){
+    const opcoes=ORDEM_SEM.filter(w=>w!==treinoDiaSel).map(w=>{const t=treinoDoDia(w); return {val:w,label:`${DIAS_SEM[w]} · ${t.descanso?'Descanso':(t.grupo||'sem nome')} (${t.exercicios.length+t.cardio.length})`};});
+    miniModalEscolher(`Copiar qual treino pra ${DIAS_SEM[treinoDiaSel]}? (substitui o atual)`,opcoes,w=>{
+        const o=treinoDoDia(Number(w)); const d=treinoDoDia(treinoDiaSel);
+        d.grupo=o.grupo; d.descanso=!!o.descanso;
+        d.exercicios=o.exercicios.map(e=>({...e,id:uid()+Math.floor(Math.random()*1e6)}));
+        d.cardio=o.cardio.map(e=>({...e,id:uid()+Math.floor(Math.random()*1e6)}));
+        renderTreino(); salvar(); toast('Treino copiado.');
+    });
 }
 function treinoParaRotina(){
-    const t=treinoDoDia(treinoDiaSel);
-    if(!t.grupo&&t.exercicios.length===0){toast('Esse dia não tem treino montado.','aviso'); return;}
+    const w=new Date().getDay(); const t=treinoDoDia(w);
+    if(t.descanso||(!t.grupo&&t.exercicios.length===0&&t.cardio.length===0)){toast('Hoje não tem treino montado.','aviso'); return;}
     const lista=blocosHoje(); const titulo='Treino: '+(t.grupo||'academia');
     if(lista.some(b=>b.titulo===titulo)){toast('Treino já está na sua rotina de hoje.'); return;}
     lista.push({id:uid(),hora:'07:00',titulo,cat:'treino',feito:false});
     renderTimeline(); salvar();
-    toast('Treino jogado na linha do dia (07:00 — ajuste se quiser).');
+    toast('Treino de hoje na linha do dia (07:00, ajuste se quiser).');
 }
 function renderTreino(){
-    const sel=document.getElementById('treino-dia-sel'); if(!sel)return;
-    sel.innerHTML=DIAS_SEM.map((d,i)=>`<option value="${i}" ${i===treinoDiaSel?'selected':''}>${d}${i===new Date().getDay()?' (hoje)':''}</option>`).join('');
-    treinoDiaSel=parseInt(sel.value);
-    const t=treinoDoDia(treinoDiaSel);
+    const sem=document.getElementById('treino-semana'); if(!sem)return;
+    const hj=new Date().getDay(), f=feitosHoje();
+    sem.innerHTML=ORDEM_SEM.map(w=>{
+        const t=treinoDoDia(w), sel=w===treinoDiaSel, eh=w===hj;
+        const n=t.exercicios.length+t.cardio.length;
+        const rot=t.descanso?'😴':(t.grupo||(n?n+' ex.':'—'));
+        return `<button onclick="selDiaTreino(${w})" class="rounded-xl py-2 px-0.5 cursor-pointer text-center min-w-0" style="background:${sel?'rgba(251,113,133,.12)':'var(--card)'}; border:1px solid ${sel?'#fb7185':eh?'rgba(251,113,133,.4)':'var(--border)'}">
+            <div class="text-[11px] font-bold ${eh?'text-rose-300':'text-slate-300'}">${DIAS_CURTO[w]}</div>
+            <div class="text-[9px] text-slate-500 truncate px-0.5">${escapeHTML(rot)}</div></button>`;
+    }).join('');
+    const t=treinoDoDia(treinoDiaSel), hojeSel=ehHojeSel();
+    document.getElementById('treino-dia-nome').innerText=DIAS_SEM[treinoDiaSel]+(hojeSel?' · hoje':'');
     const gEl=document.getElementById('treino-grupo'); if(document.activeElement!==gEl)gEl.value=t.grupo||'';
-    const feitos=saude().treinoFeito[hoje()]||[];
-    const cont=document.getElementById('lista-exercicios');
-    if(t.exercicios.length===0){cont.innerHTML='<p class="text-xs text-slate-500 italic">Nenhum exercício. Toque em + Exercício.</p>'; return;}
-    cont.innerHTML=t.exercicios.map(ex=>{
-        const feito=feitos.includes(ex.id);
-        return `<div class="rounded-lg p-2.5 flex items-center gap-2" style="background:var(--card2); border:1px solid var(--border2)">
-            <button onclick="toggleExercicioFeito(${ex.id})" style="height:1.4rem; width:1.4rem; border-radius:.4rem; border:2px solid ${feito?'#fb7185':'#475569'}; background:${feito?'#fb7185':'transparent'}; color:#06121f; cursor:pointer; flex-shrink:0; font-size:.75rem">${feito?'✓':''}</button>
-            <div class="flex-1 min-w-0">
-                <div class="text-sm font-medium ${feito?'text-slate-500 line-through':'text-slate-200'} truncate" onclick="renomearExercicio(${ex.id})" style="cursor:pointer">${escapeHTML(ex.nome)}</div>
-                <div class="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-400">
-                    <input type="number" value="${ex.series}" onchange="editarExercicioCampo(${ex.id},'series',this.value)" class="w-8 text-center bg-transparent focus:outline-none text-slate-300 font-semibold" style="border-bottom:1px solid var(--border)"> x
-                    <input type="text" value="${escapeHTML(String(ex.reps))}" onchange="editarExercicioCampo(${ex.id},'reps',this.value)" class="w-10 text-center bg-transparent focus:outline-none text-slate-300 font-semibold" style="border-bottom:1px solid var(--border)"> reps ·
-                    <input type="number" step="0.5" value="${ex.carga}" onchange="editarExercicioCampo(${ex.id},'carga',this.value)" class="w-12 text-center bg-transparent focus:outline-none text-rose-300 font-bold" style="border-bottom:1px solid var(--border)"> kg
+    const bD=document.getElementById('btn-descanso'); bD.classList.toggle('on',!!t.descanso);
+    document.getElementById('treino-corpo').style.display=t.descanso?'none':'';
+    document.getElementById('treino-descanso-msg').style.display=t.descanso?'block':'none';
+    const todos=[...t.exercicios,...t.cardio], feitos=todos.filter(e=>f.includes(e.id)).length;
+    document.getElementById('treino-prog').innerHTML=(hojeSel&&!t.descanso&&todos.length)?`<div class="text-[10px] text-slate-500">feito</div><div class="text-sm font-black text-rose-300">${feitos}/${todos.length}</div>`:'';
+    const chk=(id,feito)=>`<button onclick="toggleExercicioFeito(${id})" style="height:1.5rem; width:1.5rem; border-radius:.45rem; border:2px solid ${feito?'#fb7185':'#475569'}; background:${feito?'#fb7185':'transparent'}; color:#06121f; cursor:pointer; flex-shrink:0; font-size:.8rem; opacity:${hojeSel?1:.35}">${feito?'✓':''}</button>`;
+    const campo=(id,c,v,w,cor,tipo)=>`<input type="${tipo||'text'}" inputmode="decimal" value="${escapeHTML(String(v))}" onchange="editarExercicioCampo(${id},'${c}',this.value)" class="text-center bg-transparent focus:outline-none font-bold ${cor||'text-slate-200'}" style="width:${w}; border-bottom:1px solid var(--border)">`;
+    const s=saude();
+    document.getElementById('lista-exercicios').innerHTML=t.exercicios.length?t.exercicios.map((ex,i)=>{
+        const feito=hojeSel&&f.includes(ex.id);
+        const hist=(s.cargas||{})[ex.nome.trim().toLowerCase()]||[];
+        const ant=hist.filter(h=>h.data!==hoje()).slice(-1)[0];
+        const dif=ant&&ex.carga>0?r2(ex.carga-ant.kg):0;
+        const tag=ant?`<span class="text-[10px] ${dif>0?'text-emerald-400':dif<0?'text-amber-400':'text-slate-500'}">${dif>0?'▲ +'+dif:dif<0?'▼ '+dif:'='} (antes ${ant.kg} kg)</span>`:'';
+        return `<div class="rounded-xl p-3 space-y-1.5" style="background:var(--card2); border:1px solid ${feito?'rgba(251,113,133,.4)':'var(--border2)'}">
+            <div class="flex items-center gap-2.5">
+                ${chk(ex.id,feito)}
+                <div class="flex-1 min-w-0 text-sm font-semibold ${feito?'text-slate-500 line-through':'text-slate-100'} truncate cursor-pointer" onclick="renomearExercicio(${ex.id})">${escapeHTML(ex.nome)}</div>
+                <div class="flex items-center shrink-0 text-slate-600">
+                    <button onclick="moverExercicio(${ex.id},-1)" class="bg-transparent border-none cursor-pointer text-slate-500 px-1" ${i===0?'disabled style="opacity:.3"':''}>↑</button>
+                    <button onclick="moverExercicio(${ex.id},1)" class="bg-transparent border-none cursor-pointer text-slate-500 px-1" ${i===t.exercicios.length-1?'disabled style="opacity:.3"':''}>↓</button>
+                    <button onclick="removerExercicio(${ex.id})" class="bg-transparent border-none cursor-pointer text-slate-600 hover:text-rose-400 px-1">×</button>
                 </div>
             </div>
-            <button onclick="removerExercicio(${ex.id})" class="text-slate-600 hover:text-rose-400 bg-transparent border-none cursor-pointer shrink-0">×</button>
+            <div class="flex items-center flex-wrap gap-x-1.5 gap-y-1 text-xs text-slate-400 pl-9">
+                ${campo(ex.id,'series',ex.series,'2rem','text-slate-200','text')} × ${campo(ex.id,'reps',ex.reps,'2.8rem')} ·
+                ${campo(ex.id,'carga',ex.carga,'3rem','text-rose-300')} kg ${tag}
+            </div>
+            <div class="pl-9"><input type="text" value="${escapeHTML(ex.obs||'')}" placeholder="obs (ex: drop-set, pegada fechada)" onchange="editarExercicioCampo(${ex.id},'obs',this.value)" class="w-full bg-transparent focus:outline-none text-[11px] text-slate-400" style="border:none"></div>
         </div>`;
-    }).join('');
+    }).join(''):'<p class="text-xs text-slate-500 italic">Nenhum exercício neste dia. Escreva o nome abaixo e toque +.</p>';
+    document.getElementById('lista-cardio').innerHTML=t.cardio.length?t.cardio.map(c=>{
+        const feito=hojeSel&&f.includes(c.id);
+        return `<div class="rounded-xl p-3 flex items-center gap-2.5" style="background:var(--card2); border:1px solid ${feito?'rgba(56,189,248,.4)':'var(--border2)'}">
+            ${chk(c.id,feito)}
+            <div class="flex-1 min-w-0 text-sm font-semibold ${feito?'text-slate-500 line-through':'text-slate-100'} truncate cursor-pointer" onclick="renomearExercicio(${c.id})">${escapeHTML(c.nome)}</div>
+            <div class="flex items-center gap-1 text-xs text-slate-400 shrink-0">${campo(c.id,'min',c.min,'2.4rem','text-sky-300')} min · ${campo(c.id,'km',c.km||'','2.4rem','text-sky-300')} km</div>
+            <button onclick="removerExercicio(${c.id})" class="bg-transparent border-none cursor-pointer text-slate-600 hover:text-rose-400 px-1 shrink-0">×</button>
+        </div>`;
+    }).join(''):'<p class="text-xs text-slate-500 italic">Sem cardio neste dia.</p>';
+    // evolução
+    const ev=Object.values(s.cargas||{}).filter(l=>l.length>=1).map(l=>({nome:l[l.length-1].nome||'',prim:l[0],ult:l[l.length-1],n:l.length})).sort((a,b)=>b.ult.data.localeCompare(a.ult.data));
+    document.getElementById('treino-evolucao').innerHTML=ev.length?ev.slice(0,12).map(e=>{
+        const dif=r2(e.ult.kg-e.prim.kg);
+        return `<div class="flex items-center justify-between text-xs py-1.5" style="border-bottom:1px solid var(--border2)">
+            <span class="text-slate-200 truncate">${escapeHTML(e.nome)}</span>
+            <span class="shrink-0 pl-2">${e.n>1?`<span class="text-slate-500">${e.prim.kg} →</span> `:''}<b class="text-slate-100">${e.ult.kg} kg</b>${e.n>1?` <span class="${dif>0?'text-emerald-400':dif<0?'text-amber-400':'text-slate-500'}">${dif>0?'+'+dif:dif}</span>`:''}</span>
+        </div>`;}).join(''):'<p class="text-xs text-slate-500 italic">Marque os exercícios feitos com a carga usada e a evolução aparece aqui.</p>';
 }
 
 /* ── ÁGUA ── */
