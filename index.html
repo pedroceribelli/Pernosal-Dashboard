@@ -78,6 +78,13 @@
     #mini-modal-box{background:var(--card); border:1px solid var(--border); border-radius:1rem; padding:1.5rem; width:100%; max-width:380px; box-shadow:0 24px 48px rgba(0,0,0,.7);}
     .fa-spin{animation:spin 1s linear infinite; display:inline-block;}
     @keyframes spin{to{transform:rotate(360deg);}}
+    /* abas internas (finanças) */
+    .seg{display:flex; gap:.25rem; padding:.25rem; border-radius:.9rem; background:var(--card2); border:1px solid var(--border2);}
+    .seg button{flex:1; padding:.6rem .4rem; border-radius:.7rem; border:none; background:transparent; color:#64748b; font-size:.8rem; font-weight:700; cursor:pointer; transition:.15s; white-space:nowrap;}
+    .seg button.on{background:var(--card); color:#e2e8f0; box-shadow:0 2px 10px rgba(0,0,0,.35); border:1px solid var(--border);}
+    .seg-sm button{padding:.5rem .3rem; font-size:.76rem;}
+    .chip-cat{padding:.4rem .7rem; border-radius:999px; font-size:.75rem; font-weight:600; background:var(--card2); border:1px solid var(--border2); color:#94a3b8; cursor:pointer;}
+    .chip-cat.on{background:rgba(56,189,248,.12); border-color:#38bdf8; color:#e0f2fe;}
     /* assistente de IA */
     #ia-msgs{display:flex; flex-direction:column; gap:.6rem; min-height:40vh; max-height:calc(100vh - 19rem); overflow-y:auto; padding:.25rem;}
     .ia-b{max-width:88%; padding:.6rem .85rem; border-radius:.9rem; font-size:.85rem; line-height:1.45; white-space:pre-wrap; word-wrap:break-word;}
@@ -107,7 +114,6 @@
         <nav>
             <div class="nav-section">Rotina</div>
             <button onclick="mudarAba('hoje')" id="btn-hoje" class="nav-btn active"><span class="icon">📅</span> Meu Dia</button>
-            <button onclick="mudarAba('modelos')" id="btn-modelos" class="nav-btn"><span class="icon">🧩</span> Rotinas-modelo</button>
 
             <div class="nav-section">Controle</div>
             <button onclick="mudarAba('financas')" id="btn-financas" class="nav-btn"><span class="icon">🏦</span> Finanças</button>
@@ -127,7 +133,7 @@
 </div>
 
 <!-- ═══════════════ MAIN ═══════════════ -->
-<div class="flex-1 md:ml-64 p-4 md:p-7 space-y-5">
+<div class="flex-1 min-w-0 md:ml-64 p-4 md:p-7 space-y-5">
 
     <header class="card p-3 md:p-4 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -146,17 +152,6 @@
     <!-- ════════ ABA: MEU DIA ════════ -->
     <div id="aba-hoje" class="tab-content active space-y-5">
 
-        <!-- Sugestão de modelo do dia -->
-        <div id="banner-modelo" class="rounded-xl p-3.5 flex items-center justify-between gap-3" style="display:none; background:rgba(52,211,153,.06); border:1px solid rgba(52,211,153,.25)">
-            <div class="text-xs text-emerald-200 min-w-0">
-                <span id="banner-modelo-txt"></span>
-            </div>
-            <div class="flex gap-2 shrink-0">
-                <button onclick="aplicarModeloSugerido()" class="btn-primary px-3 py-1.5 text-xs">Aplicar</button>
-                <button onclick="dispensarBanner()" class="btn-ghost px-2 py-1.5 text-xs">Agora não</button>
-            </div>
-        </div>
-
         <!-- Timeline -->
         <div class="card p-5 space-y-4">
             <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
@@ -168,8 +163,7 @@
                     </div>
                 </div>
                 <div class="flex gap-2">
-                    <button onclick="abrirAplicarModelo()" class="btn-ghost px-2.5 py-1.5 text-xs">🧩 Modelo</button>
-                    <button onclick="toggleAddBloco()" class="btn-primary px-2.5 py-1.5 text-xs">+ Bloco</button>
+                    <button onclick="toggleAddBloco()" class="btn-primary px-2.5 py-1.5 text-xs" style="white-space:nowrap">+ Bloco</button>
                 </div>
             </div>
 
@@ -186,29 +180,6 @@
             </div>
 
             <div id="timeline"></div>
-        </div>
-
-        <!-- Hábitos -->
-        <div class="card p-5 space-y-4">
-            <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="flex items-center gap-2.5">
-                    <div class="h-9 w-9 rounded-xl bg-sky-500/10 border border-sky-500/30 grid place-items-center">✅</div>
-                    <div>
-                        <h2 class="font-bold text-slate-100 text-sm">Hábitos de hoje</h2>
-                        <p class="text-[10px] text-slate-500">Toque pra marcar · 🔥 = dias seguidos</p>
-                    </div>
-                </div>
-                <button onclick="toggleAddHabito()" class="btn-ghost px-3 py-1.5 text-xs">+ Novo</button>
-            </div>
-            <div id="form-habito" class="toggle-form gap-2">
-                <input type="text" id="habito-nome" placeholder="Nome do hábito..." class="input-base flex-1" onkeypress="if(event.key==='Enter')addHabito()">
-                <select id="habito-cor" class="input-base" style="width:auto">
-                    <option value="emerald">🟢</option><option value="sky">🔵</option>
-                    <option value="amber">🟡</option><option value="rose">🔴</option><option value="purple">🟣</option>
-                </select>
-                <button onclick="addHabito()" class="btn-primary px-4">+</button>
-            </div>
-            <div id="lista-habitos" class="flex flex-wrap gap-2"></div>
         </div>
 
         <!-- Remédio & Suplementos -->
@@ -253,250 +224,156 @@
             </div>
         </div>
 
-        <!-- Timer Foco -->
-        <div class="card p-5">
-            <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="flex items-center gap-2.5">
-                    <div class="h-9 w-9 rounded-xl bg-rose-500/10 border border-rose-500/30 grid place-items-center">⏱</div>
-                    <div>
-                        <h2 class="font-bold text-slate-100 text-sm">Timer Foco</h2>
-                        <p id="timer-label" class="text-[10px] text-slate-500">Foco · 25 min</p>
-                    </div>
-                </div>
-                <div class="flex gap-1.5 text-xs">
-                    <button onclick="setModoTimer('foco')" id="btn-timer-foco" class="px-2.5 py-1 rounded-lg cursor-pointer font-semibold" style="background:rgba(248,113,113,.15); color:#f87171; border:1px solid rgba(248,113,113,.3)">Foco</button>
-                    <button onclick="setModoTimer('pausa')" id="btn-timer-pausa" class="px-2.5 py-1 rounded-lg cursor-pointer font-semibold" style="background:var(--card2); color:#64748b; border:1px solid var(--border2)">Pausa</button>
-                    <button onclick="setModoTimer('longa')" id="btn-timer-longa" class="px-2.5 py-1 rounded-lg cursor-pointer font-semibold" style="background:var(--card2); color:#64748b; border:1px solid var(--border2)">Longa</button>
-                </div>
-            </div>
-            <div class="flex items-center justify-between mt-4">
-                <div id="timer-display" class="font-black tabular-nums" style="font-size:3.2rem; color:#f87171; letter-spacing:-2px; line-height:1">25:00</div>
-                <div class="flex flex-col gap-2">
-                    <button onclick="toggleTimer()" id="btn-timer-toggle" class="px-5 py-2.5 rounded-xl cursor-pointer font-bold text-sm" style="background:#be123c; color:#fff; border:none; min-width:120px">▶ Iniciar</button>
-                    <button onclick="resetTimer()" class="px-5 py-2 rounded-xl cursor-pointer font-semibold text-sm" style="background:var(--card2); color:#64748b; border:1px solid var(--border2)">↺ Reset</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ════════ ABA: MODELOS ════════ -->
-    <div id="aba-modelos" class="tab-content space-y-5">
-        <div class="card p-5 space-y-4">
-            <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="flex items-center gap-2.5">
-                    <div class="h-9 w-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 grid place-items-center">🧩</div>
-                    <div>
-                        <h2 class="font-bold text-slate-100 text-sm">Rotinas-modelo</h2>
-                        <p class="text-[10px] text-slate-500">Monte um dia-tipo uma vez e aplique quando quiser</p>
-                    </div>
-                </div>
-                <button onclick="novoModelo()" class="btn-primary px-3 py-1.5 text-xs">+ Criar</button>
-            </div>
-            <div id="lista-modelos" class="space-y-3"></div>
-        </div>
-
-        <!-- Modelo automático por dia da semana -->
-        <div class="card p-5 space-y-4">
-            <div class="flex items-center gap-2.5 pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="h-9 w-9 rounded-xl bg-indigo-500/10 border border-indigo-500/30 grid place-items-center">🔁</div>
-                <div>
-                    <h2 class="font-bold text-slate-100 text-sm">Modelo padrão por dia</h2>
-                    <p class="text-[10px] text-slate-500">O app sugere aplicar quando o dia chega vazio</p>
-                </div>
-            </div>
-            <div id="grid-semana" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-        </div>
     </div>
 
     <!-- ════════ ABA: FINANÇAS ════════ -->
-    <div id="aba-financas" class="tab-content space-y-5">
+    <div id="aba-financas" class="tab-content space-y-4">
+        <div class="seg" id="fin-tabs">
+            <button onclick="finSub('resumo')" id="fin-tab-resumo" class="on">📊 Resumo</button>
+            <button onclick="finSub('lancar')" id="fin-tab-lancar">➕ Lançar</button>
+            <button onclick="finSub('planejar')" id="fin-tab-planejar">🗂️ Planejar</button>
+        </div>
 
-        <!-- Painel do mês -->
-        <div class="rounded-2xl p-5 space-y-4" style="background:linear-gradient(135deg,#0a2540,#0d3320); border:1px solid #1a4040">
-            <div class="flex items-center justify-between gap-3">
+        <!-- ───── RESUMO ───── -->
+        <div id="fin-resumo" class="fin-sub space-y-4">
+            <div class="rounded-2xl p-5 space-y-4" style="background:linear-gradient(135deg,#0a2540,#0d3320); border:1px solid #1a4040">
                 <div>
-                    <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-400 block mb-0.5">Patrimônio nas contas</span>
-                    <h2 id="fin-patrimonio" class="text-3xl font-black text-white">R$ 0,00</h2>
+                    <div class="text-[11px] text-emerald-200/80 font-semibold uppercase tracking-wide">Livre pra gastar em <span id="fin-mes-nome">—</span></div>
+                    <div id="fin-livre" class="font-black tabular-nums" style="font-size:2.3rem; line-height:1.1">R$ 0</div>
+                    <div id="fin-livre-sub" class="text-xs text-slate-300 mt-1"></div>
                 </div>
-                <div class="text-right">
-                    <div class="text-[10px] text-slate-400 uppercase tracking-wide" id="fin-mes-ref">—</div>
-                    <button onclick="fecharMes()" class="btn-ghost px-2.5 py-1.5 text-[11px] mt-1">🔒 Fechar mês</button>
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="rounded-xl p-2.5 text-center" style="background:rgba(255,255,255,.05)"><div class="text-[10px] text-slate-400">Entrou</div><div id="fin-entrou" class="text-sm font-black text-emerald-400">R$ 0</div></div>
+                    <div class="rounded-xl p-2.5 text-center" style="background:rgba(255,255,255,.05)"><div class="text-[10px] text-slate-400">Gastou</div><div id="fin-saiu" class="text-sm font-black text-rose-400">R$ 0</div></div>
+                    <div class="rounded-xl p-2.5 text-center" style="background:rgba(255,255,255,.05)"><div class="text-[10px] text-slate-400">Falta pagar</div><div id="fin-pendente" class="text-sm font-black text-amber-400">R$ 0</div></div>
                 </div>
+                <div class="flex items-center justify-between text-xs pt-3" style="border-top:1px solid rgba(255,255,255,.08)">
+                    <span class="text-slate-400">Nas contas hoje</span>
+                    <span id="fin-patrimonio" class="font-bold text-slate-100">R$ 0,00</span>
+                </div>
+                <div id="fin-contas-mini" class="flex flex-wrap gap-1.5"></div>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-                <div class="rounded-xl p-2.5 text-center" style="background:rgba(255,255,255,.04)">
-                    <div class="text-[10px] text-slate-400">Entrou</div>
-                    <div id="fin-entrou" class="text-sm font-black text-emerald-400">R$ 0</div>
-                </div>
-                <div class="rounded-xl p-2.5 text-center" style="background:rgba(255,255,255,.04)">
-                    <div class="text-[10px] text-slate-400">Saiu</div>
-                    <div id="fin-saiu" class="text-sm font-black text-rose-400">R$ 0</div>
-                </div>
-                <div class="rounded-xl p-2.5 text-center" style="background:rgba(255,255,255,.04)">
-                    <div class="text-[10px] text-slate-400">Sobra</div>
-                    <div id="fin-sobra" class="text-sm font-black text-sky-400">R$ 0</div>
-                </div>
-            </div>
-        </div>
 
-        <!-- Alerta de vencimentos -->
-        <div id="fin-alerta" class="rounded-xl p-4" style="display:none; background:rgba(251,191,36,.06); border:1px solid rgba(251,191,36,.25)">
-            <div class="flex items-start gap-2.5">
-                <span class="text-base">⚠️</span>
-                <div class="min-w-0 flex-1">
-                    <p class="text-xs font-bold text-amber-400 mb-1.5">Vence nos próximos dias</p>
-                    <div id="fin-alerta-lista" class="space-y-1"></div>
-                </div>
-            </div>
-        </div>
+            <div id="fin-ritmo" class="rounded-xl p-3.5 text-xs" style="display:none"></div>
 
-        <!-- Ações: entrada / saída -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <!-- Entrada -->
+            <div id="fin-alerta" class="card p-4 space-y-2" style="display:none">
+                <div class="text-xs font-bold text-amber-300">⏰ Vence nos próximos dias · toque pra pagar</div>
+                <div id="fin-alerta-lista" class="space-y-1.5"></div>
+            </div>
+
             <div class="card p-5 space-y-3">
-                <div class="flex items-center gap-2.5 pb-3" style="border-bottom:1px solid var(--border2)">
-                    <div class="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 grid place-items-center">↗️</div>
-                    <h3 class="font-bold text-slate-100 text-sm">Registrar entrada</h3>
-                </div>
-                <input type="text" id="ent-desc" placeholder="Descrição (ex: Salário barbearia)" class="input-base">
-                <div class="grid grid-cols-2 gap-2">
-                    <input type="number" step="0.01" id="ent-valor" placeholder="Valor R$" class="input-base">
-                    <select id="ent-origem" class="input-base">
-                        <option>Salário</option><option>Radar Imports</option><option>Arbitragem</option>
-                        <option>Entregas</option><option>Afiliados</option><option>Outro</option>
-                    </select>
-                </div>
-                <select id="ent-conta" class="input-base"></select>
-                <button onclick="registrarEntrada()" class="btn-primary w-full">+ Lançar entrada</button>
-            </div>
-            <!-- Saída -->
-            <div class="card p-5 space-y-3">
-                <div class="flex items-center gap-2.5 pb-3" style="border-bottom:1px solid var(--border2)">
-                    <div class="h-8 w-8 rounded-lg bg-rose-500/10 border border-rose-500/30 grid place-items-center">↘️</div>
-                    <h3 class="font-bold text-slate-100 text-sm">Registrar saída</h3>
-                </div>
-                <input type="text" id="sai-desc" placeholder="Descrição (ex: Gasolina)" class="input-base">
-                <div class="grid grid-cols-2 gap-2">
-                    <input type="number" step="0.01" id="sai-valor" placeholder="Valor R$" class="input-base">
-                    <select id="sai-envelope" class="input-base"></select>
-                </div>
-                <select id="sai-conta" class="input-base"></select>
-                <button onclick="registrarSaida()" class="w-full py-2.5 rounded-lg text-xs font-bold cursor-pointer" style="background:#be123c; color:#fff; border:none">− Lançar saída</button>
-            </div>
-        </div>
-
-        <!-- Contas -->
-        <div class="card p-5 space-y-4">
-            <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="flex items-center gap-2.5">
-                    <div class="h-8 w-8 rounded-lg bg-sky-500/10 border border-sky-500/30 grid place-items-center">🏦</div>
-                    <div><h3 class="font-bold text-slate-100 text-sm">Minhas contas</h3><p class="text-[10px] text-slate-500">Saldo real de cada lugar</p></div>
-                </div>
-                <button onclick="addConta()" class="btn-ghost px-3 py-1.5 text-xs">+ Conta</button>
-            </div>
-            <div id="lista-contas" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-        </div>
-
-        <!-- Envelopes / Orçamento -->
-        <div class="card p-5 space-y-4">
-            <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="flex items-center gap-2.5">
-                    <div class="h-8 w-8 rounded-lg bg-amber-500/10 border border-amber-500/30 grid place-items-center">✉️</div>
-                    <div><h3 class="font-bold text-slate-100 text-sm">Envelopes do mês</h3><p class="text-[10px] text-slate-500">Quanto pode gastar em cada categoria</p></div>
-                </div>
-                <button onclick="addEnvelope()" class="btn-ghost px-3 py-1.5 text-xs">+ Envelope</button>
-            </div>
-            <div id="lista-envelopes" class="space-y-2.5"></div>
-        </div>
-
-        <!-- Plano de divisão -->
-        <div class="card p-5 space-y-4">
-            <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="flex items-center gap-2.5">
-                    <div class="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 grid place-items-center">🧭</div>
-                    <div><h3 class="font-bold text-slate-100 text-sm">Plano de divisão</h3><p class="text-[10px] text-slate-500" id="plano-fase-txt">Fase 1 · quitando dívidas</p></div>
-                </div>
-                <button onclick="editarPlano()" class="btn-ghost px-3 py-1.5 text-xs">Ajustar %</button>
-            </div>
-            <div id="plano-barras" class="space-y-1.5"></div>
-            <div class="rounded-xl p-3.5 space-y-2.5" style="background:var(--card2); border:1px solid var(--border2)">
-                <p class="text-[11px] text-slate-400 font-semibold">Recebi agora — como divido?</p>
-                <div class="flex gap-2">
-                    <input type="number" step="0.01" id="plano-recebi" placeholder="Valor recebido R$" class="input-base flex-1" onkeypress="if(event.key==='Enter')calcularDivisao()">
-                    <button onclick="calcularDivisao()" class="btn-primary px-4">Dividir</button>
-                </div>
-                <div id="plano-resultado" class="space-y-1"></div>
-            </div>
-            <!-- Colchão -->
-            <div class="rounded-xl p-3.5 space-y-2" style="background:var(--card2); border:1px solid var(--border2)">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-slate-100">🛡️ Colchão de emergência</span>
+                    <h3 class="font-bold text-slate-100 text-sm">Onde foi o dinheiro</h3>
+                    <span class="text-[10px] text-slate-500">este mês</span>
+                </div>
+                <div id="fin-cats" class="space-y-2.5"></div>
+            </div>
+
+            <div class="card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-slate-100 text-sm">Últimos meses</h3>
+                    <span class="text-[10px] text-slate-500"><span style="color:#34d399">■</span> entrou <span style="color:#fb7185" class="ml-1">■</span> gastou</span>
+                </div>
+                <div id="fin-grafico"></div>
+                <div id="lista-historico" class="space-y-1"></div>
+            </div>
+        </div>
+
+        <!-- ───── LANÇAR ───── -->
+        <div id="fin-lancar" class="fin-sub space-y-4" style="display:none">
+            <div class="card p-5 space-y-3">
+                <div class="seg seg-sm" id="lanc-tipos">
+                    <button onclick="lancTipo('saida')" id="lanc-t-saida" class="on">↘️ Gasto</button>
+                    <button onclick="lancTipo('entrada')" id="lanc-t-entrada">↗️ Entrada</button>
+                    <button onclick="lancTipo('transf')" id="lanc-t-transf">🔁 Transferir</button>
+                </div>
+                <div class="flex items-center gap-2 rounded-xl px-4 py-3" style="background:var(--card2); border:1px solid var(--border2)">
+                    <span class="text-slate-500 font-bold">R$</span>
+                    <input type="number" inputmode="decimal" step="0.01" id="lanc-valor" placeholder="0,00" class="bg-transparent focus:outline-none font-black text-slate-100 w-full tabular-nums" style="font-size:1.8rem; border:none" onkeypress="if(event.key==='Enter')document.getElementById('lanc-desc').focus()">
+                </div>
+                <input type="text" id="lanc-desc" placeholder="Descrição (ex: Mercado, Gasolina)" class="input-base" onkeypress="if(event.key==='Enter')lancar()">
+                <div id="lanc-cats" class="flex flex-wrap gap-1.5"></div>
+                <select id="lanc-origem" class="input-base" style="display:none">
+                    <option>Salário</option><option>Radar Imports</option><option>Arbitragem</option>
+                    <option>Entregas</option><option>Afiliados</option><option>Outro</option>
+                </select>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><div class="text-[10px] text-slate-500 mb-1" id="lanc-conta-lbl">Saiu de</div><select id="lanc-conta" class="input-base"></select></div>
+                    <div id="lanc-destino-box" style="display:none"><div class="text-[10px] text-slate-500 mb-1">Foi para</div><select id="lanc-destino" class="input-base"></select></div>
+                    <div id="lanc-data-box"><div class="text-[10px] text-slate-500 mb-1">Data</div><input type="date" id="lanc-data" class="input-base"></div>
+                </div>
+                <button onclick="lancar()" id="lanc-btn" class="w-full py-3 rounded-xl font-bold text-sm cursor-pointer" style="background:#be123c; color:#fff; border:none">Lançar gasto</button>
+            </div>
+
+            <div class="card p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-bold text-slate-100 text-sm">Extrato</h3>
+                    <select id="ext-mes" class="input-base" style="width:auto; padding:.35rem .6rem" onchange="renderExtrato()"></select>
+                </div>
+                <input type="search" id="ext-busca" placeholder="🔎 Buscar (descrição, categoria, conta)" class="input-base" oninput="renderExtrato()">
+                <div id="ext-total" class="text-[11px] text-slate-400"></div>
+                <div id="lista-extrato" class="space-y-1.5"></div>
+            </div>
+        </div>
+
+        <!-- ───── PLANEJAR ───── -->
+        <div id="fin-planejar" class="fin-sub space-y-4" style="display:none">
+            <div class="card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div><h3 class="font-bold text-slate-100 text-sm">🏦 Minhas contas</h3><p class="text-[10px] text-slate-500">Saldo real de cada lugar · toque no nome pra renomear</p></div>
+                    <button onclick="addConta()" class="btn-ghost px-3 py-1.5 text-xs shrink-0" style="white-space:nowrap">+ Conta</button>
+                </div>
+                <div id="lista-contas" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+
+            <div class="card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div><h3 class="font-bold text-slate-100 text-sm">📅 Contas fixas</h3><p class="text-[10px] text-slate-500">Todo mês · marque quando pagar (já lança o gasto)</p></div>
+                    <button onclick="addFixa()" class="btn-ghost px-3 py-1.5 text-xs shrink-0" style="white-space:nowrap">+ Fixa</button>
+                </div>
+                <div id="lista-fixas" class="space-y-2"></div>
+            </div>
+
+            <div class="card p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0"><h3 class="font-bold text-slate-100 text-sm">🎯 Dívidas & cartões</h3><p class="text-[10px] text-slate-500">Parcelas e faturas entram no "falta pagar"</p></div>
+                    <div class="flex gap-1.5 shrink-0">
+                        <button onclick="addCartao()" class="btn-ghost px-2.5 py-1.5 text-xs" style="white-space:nowrap">+ Cartão</button>
+                        <button onclick="addEmprestimo()" class="btn-ghost px-2.5 py-1.5 text-xs" style="white-space:nowrap">+ Empréstimo</button>
+                    </div>
+                </div>
+                <div id="dividas-resumo" class="grid grid-cols-2 gap-2"></div>
+                <div id="lista-dividas" class="space-y-2"></div>
+                <p id="dividas-ordem" class="text-[11px] text-slate-400 leading-relaxed"></p>
+            </div>
+
+            <div class="card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div><h3 class="font-bold text-slate-100 text-sm">🏷️ Categorias e limites</h3><p class="text-[10px] text-slate-500">Limite do mês é opcional · 0 = sem limite</p></div>
+                    <button onclick="addEnvelope()" class="btn-ghost px-3 py-1.5 text-xs shrink-0" style="white-space:nowrap">+ Categoria</button>
+                </div>
+                <div id="lista-envelopes" class="space-y-2"></div>
+            </div>
+
+            <div class="card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-slate-100 text-sm">🛡️ Colchão de emergência</h3>
                     <div class="flex items-center gap-1 text-xs">
                         <span class="text-slate-500">meta R$</span>
-                        <input type="number" step="0.01" id="colchao-meta" value="0" onchange="salvarColchao()" class="w-16 text-right bg-transparent focus:outline-none font-bold text-slate-200">
+                        <input type="number" step="0.01" id="colchao-meta" value="0" onchange="salvarColchao()" class="w-24 text-right bg-transparent focus:outline-none font-bold text-slate-200">
                     </div>
                 </div>
-                <div class="w-full rounded-full h-1.5" style="background:rgba(255,255,255,.06)"><div id="colchao-barra" class="h-1.5 rounded-full" style="width:0%; background:#34d399"></div></div>
-                <div class="flex justify-between items-center text-[11px]">
-                    <span class="text-slate-400">Tenho: <b id="colchao-atual" class="text-emerald-400">R$ 0,00</b></span>
+                <div class="w-full rounded-full h-2" style="background:rgba(255,255,255,.06)"><div id="colchao-barra" class="h-2 rounded-full transition-all" style="width:0%; background:#34d399"></div></div>
+                <div class="flex items-center justify-between">
+                    <span class="text-xs text-slate-400">Guardado: <b id="colchao-atual" class="text-slate-100">R$ 0,00</b></span>
                     <div class="flex gap-1.5">
-                        <button onclick="ajustarColchao(1)" class="px-2 py-0.5 rounded-lg cursor-pointer text-[11px]" style="background:rgba(52,211,153,.1); color:#34d399; border:1px solid rgba(52,211,153,.3)">+ guardar</button>
-                        <button onclick="ajustarColchao(-1)" class="px-2 py-0.5 rounded-lg cursor-pointer text-[11px]" style="background:rgba(251,113,133,.1); color:#fb7185; border:1px solid rgba(251,113,133,.3)">− usar</button>
+                        <button onclick="ajustarColchao(1)" class="px-3 py-1 rounded-lg cursor-pointer text-xs font-semibold" style="background:rgba(52,211,153,.1); color:#34d399; border:1px solid rgba(52,211,153,.3)">+ guardar</button>
+                        <button onclick="ajustarColchao(-1)" class="px-3 py-1 rounded-lg cursor-pointer text-xs font-semibold" style="background:rgba(251,113,133,.1); color:#fb7185; border:1px solid rgba(251,113,133,.3)">− usar</button>
                     </div>
                 </div>
             </div>
-        </div>
-
-        <!-- Contas fixas mensais -->
-        <div class="card p-5 space-y-4">
-            <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="flex items-center gap-2.5">
-                    <div class="h-8 w-8 rounded-lg bg-indigo-500/10 border border-indigo-500/30 grid place-items-center">📅</div>
-                    <div><h3 class="font-bold text-slate-100 text-sm">Contas fixas do mês</h3><p class="text-[10px] text-slate-500">Lembra todo mês · marque ao pagar</p></div>
-                </div>
-                <button onclick="addFixa()" class="btn-ghost px-3 py-1.5 text-xs">+ Conta</button>
-            </div>
-            <div id="lista-fixas" class="space-y-2"></div>
-        </div>
-
-        <!-- Dívidas & parcelas -->
-        <div class="card p-5 space-y-4">
-            <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="flex items-center gap-2.5">
-                    <div class="h-8 w-8 rounded-lg bg-rose-500/10 border border-rose-500/30 grid place-items-center">🎯</div>
-                    <div><h3 class="font-bold text-slate-100 text-sm">Dívidas & parcelas</h3><p class="text-[10px] text-slate-500">Empréstimos e cartão · plano de quitação</p></div>
-                </div>
-                <div class="flex gap-2">
-                    <button onclick="addCartao()" class="btn-ghost px-2.5 py-1.5 text-xs">+ Cartão</button>
-                    <button onclick="addEmprestimo()" class="btn-ghost px-2.5 py-1.5 text-xs">+ Empréstimo</button>
-                </div>
-            </div>
-            <div id="dividas-resumo" class="grid grid-cols-2 gap-2"></div>
-            <div id="lista-dividas" class="space-y-2.5"></div>
-            <p id="dividas-ordem" class="text-[11px] text-slate-400"></p>
-        </div>
-
-        <!-- Extrato do mês -->
-        <div class="card p-5 space-y-4">
-            <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="flex items-center gap-2.5">
-                    <div class="h-8 w-8 rounded-lg bg-indigo-500/10 border border-indigo-500/30 grid place-items-center">🧾</div>
-                    <div><h3 class="font-bold text-slate-100 text-sm">Extrato do mês</h3><p class="text-[10px] text-slate-500">↩ estorna e devolve</p></div>
-                </div>
-            </div>
-            <div id="lista-extrato" class="space-y-2"></div>
-        </div>
-
-        <!-- Histórico -->
-        <div class="card p-5 space-y-3">
-            <div class="flex items-center gap-2.5 pb-3" style="border-bottom:1px solid var(--border2)">
-                <div class="h-8 w-8 rounded-lg bg-slate-500/10 border border-slate-500/30 grid place-items-center">📚</div>
-                <div><h3 class="font-bold text-slate-100 text-sm">Meses fechados</h3><p class="text-[10px] text-slate-500">Resumo de cada mês que você fechou</p></div>
-            </div>
-            <div id="lista-historico"></div>
         </div>
     </div>
-
     <!-- ════════ ABA: SAÚDE ════════ -->
     <div id="aba-saude" class="tab-content space-y-5">
 
@@ -660,7 +537,7 @@
 
 </div><!-- /main -->
 
-<button class="fab" onclick="mudarAba('hoje'); toggleAddBloco(true)">+</button>
+<button class="fab" onclick="fabClique()">+</button>
 
 <!-- Toast + modais -->
 <div id="toast-container"></div>
@@ -807,6 +684,8 @@ function miniModalEscolher(label,opcoes,cb){
 document.getElementById('mini-modal').addEventListener('click',e=>{if(e.target.id==='mini-modal')miniModalCancel();});
 
 /* ═══════════ NAVEGAÇÃO ═══════════ */
+let abaAtual='hoje';
+function fabClique(){ if(abaAtual==='financas')abrirLancar('saida'); else {mudarAba('hoje'); toggleAddBloco(true);} }
 function toggleMenu(){document.getElementById('sidebar').classList.toggle('-translate-x-full');}
 function mudarAba(id){
     document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active'));
@@ -814,12 +693,12 @@ function mudarAba(id){
     document.getElementById('aba-'+id).classList.add('active');
     const btn=document.getElementById('btn-'+id); if(btn)btn.classList.add('active');
     if(window.innerWidth<768)document.getElementById('sidebar').classList.add('-translate-x-full');
-    if(id==='modelos'){renderModelos(); renderGridSemana();}
     if(id==='financas'){finSeed(); renderFinancas();}
     if(id==='saude'){seedSaude(); renderSaude();}
     if(id==='ia'){iaAbrir(); setTimeout(()=>document.getElementById('ia-input').focus(),150);}
     if(id==='config'){const n=document.getElementById('config-nome'); if(n)n.value=estado.nome||''; renderDescartado(); renderNotif();}
-    const fab=document.querySelector('.fab'); if(fab)fab.style.display=(id==='hoje')?'':'none';
+    abaAtual=id;
+    const fab=document.querySelector('.fab'); if(fab)fab.style.display=(id==='hoje'||id==='financas')?'':'none';
     window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -884,7 +763,7 @@ function renderTimeline(){
     document.getElementById('hdr-feitos').innerText=feitos;
     document.getElementById('hdr-total').innerText=lista.length;
     if(lista.length===0){
-        cont.innerHTML=`<div class="text-center py-8 text-slate-600 text-xs"><div class="text-3xl mb-2">🗓️</div>Seu dia está em branco.<br>Toque em <b>+ Bloco</b> ou aplique uma <b>rotina-modelo</b>.</div>`;
+        cont.innerHTML=`<div class="text-center py-8 text-slate-600 text-xs"><div class="text-3xl mb-2">🗓️</div>Seu dia está em branco.<br>Toque em <b>+ Bloco</b> pra montar seu dia.</div>`;
         return;
     }
     const agora=agoraMin(); let marcadorPosto=false; let html='<div class="tl">';
@@ -917,146 +796,7 @@ function marcadorAgora(){
     return `<div class="tl-now"><span class="tl-now-label">${hh}</span><span class="tl-now-dot"></span><span class="tl-now-line"></span></div>`;
 }
 
-/* ═══════════ MODELOS ═══════════ */
-function novoModelo(){
-    miniModalInput('Nome da rotina-modelo (ex: Dia de loja, Dia de jogo):','text',nome=>{
-        nome=String(nome).trim(); if(!nome)return;
-        const m={id:uid(),nome,emoji:'🧩',blocos:[]};
-        estado.modelos.push(m); renderModelos(); salvar();
-        toast('Modelo criado. Agora adicione os blocos.');
-    });
-}
-function addBlocoModelo(idModelo){
-    const m=estado.modelos.find(x=>x.id===idModelo); if(!m)return;
-    const hora=document.getElementById('mh-'+idModelo).value;
-    const titulo=document.getElementById('mt-'+idModelo).value.trim();
-    const cat=document.getElementById('mc-'+idModelo).value;
-    if(!hora||!titulo){toast('Informe horário e título.','aviso'); return;}
-    m.blocos.push({hora,titulo,cat});
-    renderModelos(); salvar();
-}
-function removerBlocoModelo(idModelo,i){
-    const m=estado.modelos.find(x=>x.id===idModelo); if(!m)return;
-    m.blocos.splice(i,1); renderModelos(); salvar();
-}
-function removerModelo(idModelo){
-    miniModalConfirmar('Excluir esta rotina-modelo?',()=>{
-        estado.modelos=estado.modelos.filter(x=>x.id!==idModelo);
-        Object.keys(estado.modeloPorDia).forEach(k=>{if(estado.modeloPorDia[k]===idModelo)delete estado.modeloPorDia[k];});
-        renderModelos(); renderGridSemana(); salvar(); toast('Modelo excluído.');
-    });
-}
-function aplicarModeloHoje(idModelo){
-    const m=estado.modelos.find(x=>x.id===idModelo); if(!m)return;
-    if(m.blocos.length===0){toast('Esse modelo não tem blocos ainda.','aviso'); return;}
-    const lista=blocosHoje();
-    let add=0;
-    m.blocos.forEach(b=>{
-        const existe=lista.some(x=>x.hora===b.hora && x.titulo===b.titulo);
-        if(!existe){lista.push({id:uid(),hora:b.hora,titulo:b.titulo,cat:b.cat,feito:false}); add++;}
-    });
-    renderTimeline(); salvar();
-    toast(add>0?`Modelo "${m.nome}" aplicado · ${add} bloco(s).`:'Esses blocos já estavam no dia.');
-    mudarAba('hoje');
-}
-function abrirAplicarModelo(){
-    if(estado.modelos.length===0){
-        miniModalConfirmar('Você ainda não tem rotinas-modelo. Criar uma agora?',()=>{mudarAba('modelos'); novoModelo();});
-        return;
-    }
-    miniModalEscolher('Qual modelo aplicar a hoje?',
-        estado.modelos.map(m=>({label:`${m.emoji} ${m.nome} · ${m.blocos.length} bloco(s)`,val:m.id})),
-        id=>aplicarModeloHoje(id));
-}
-function renderModelos(){
-    const cont=document.getElementById('lista-modelos');
-    if(estado.modelos.length===0){
-        cont.innerHTML='<p class="text-xs text-slate-500 italic">Nenhuma rotina-modelo ainda. Crie "Dia de loja", "Dia de jogo", "Treino + entregas"...</p>';
-        return;
-    }
-    cont.innerHTML=estado.modelos.map(m=>{
-        const blocos=m.blocos.slice().sort((a,b)=>horaParaMin(a.hora)-horaParaMin(b.hora));
-        const linhas=blocos.map((b,i)=>{
-            const c=CAT[b.cat]||CAT.pessoal;
-            return `<div class="flex items-center gap-2 text-xs py-1">
-                <span class="font-bold text-slate-500 w-12 shrink-0" style="font-variant-numeric:tabular-nums">${b.hora}</span>
-                <span class="h-2 w-2 rounded-full shrink-0" style="background:${c.cor}"></span>
-                <span class="text-slate-300 flex-1 min-w-0 truncate">${escapeHTML(b.titulo)}</span>
-                <button onclick="removerBlocoModelo(${m.id},${i})" class="text-slate-600 hover:text-rose-400 bg-transparent border-none cursor-pointer">×</button>
-            </div>`;
-        }).join('') || '<p class="text-[11px] text-slate-600 italic py-1">Sem blocos. Adicione abaixo.</p>';
-        return `<div class="rounded-xl p-4 space-y-3" style="background:var(--card2); border:1px solid var(--border2)">
-            <div class="flex items-center justify-between">
-                <span class="font-bold text-slate-100 text-sm">${m.emoji} ${escapeHTML(m.nome)}</span>
-                <div class="flex gap-2">
-                    <button onclick="aplicarModeloHoje(${m.id})" class="btn-primary px-2.5 py-1 text-[11px]">Aplicar a hoje</button>
-                    <button onclick="removerModelo(${m.id})" class="text-slate-600 hover:text-rose-400 bg-transparent border-none cursor-pointer">🗑</button>
-                </div>
-            </div>
-            <div class="space-y-0.5">${linhas}</div>
-            <div class="flex gap-2 pt-1">
-                <input type="time" id="mh-${m.id}" class="input-base" style="width:6.5rem">
-                <input type="text" id="mt-${m.id}" placeholder="Atividade..." class="input-base flex-1" onkeypress="if(event.key==='Enter')addBlocoModelo(${m.id})">
-                <select id="mc-${m.id}" class="input-base" style="width:auto">${Object.keys(CAT).map(k=>`<option value="${k}">${CAT[k].emoji}</option>`).join('')}</select>
-                <button onclick="addBlocoModelo(${m.id})" class="btn-ghost px-3">+</button>
-            </div>
-        </div>`;
-    }).join('');
-}
-function renderGridSemana(){
-    const cont=document.getElementById('grid-semana');
-    const opts=id=>'<option value="">— nenhum —</option>'+estado.modelos.map(m=>`<option value="${m.id}" ${estado.modeloPorDia[id]==m.id?'selected':''}>${m.emoji} ${escapeHTML(m.nome)}</option>`).join('');
-    cont.innerHTML=DIAS_SEMANA.map((dia,i)=>`<div class="flex items-center gap-2 p-2 rounded-lg" style="background:var(--card2); border:1px solid var(--border2)">
-        <span class="text-xs font-bold text-slate-400 w-16 shrink-0">${dia}</span>
-        <select class="input-base flex-1" onchange="definirModeloDia(${i},this.value)">${opts(i)}</select>
-    </div>`).join('');
-}
-function definirModeloDia(i,val){
-    if(val)estado.modeloPorDia[i]=parseInt(val); else delete estado.modeloPorDia[i];
-    salvar();
-}
-
-/* ═══════════ BANNER SUGESTÃO ═══════════ */
-function checarSugestaoDia(){
-    const banner=document.getElementById('banner-modelo');
-    const diaSemana=new Date().getDay();
-    const idModelo=estado.modeloPorDia[diaSemana];
-    const vazio=blocosHoje().length===0;
-    if(idModelo && vazio && estado.bannerDispensado!==hoje()){
-        const m=estado.modelos.find(x=>x.id==idModelo);
-        if(m){
-            modeloSugeridoId=m.id;
-            document.getElementById('banner-modelo-txt').innerHTML=`Hoje é <b>${DIAS_SEMANA[diaSemana]}</b> e seu dia está vazio. Aplicar o modelo <b>${escapeHTML(m.nome)}</b>?`;
-            banner.style.display='flex'; return;
-        }
-    }
-    banner.style.display='none';
-}
-function aplicarModeloSugerido(){if(modeloSugeridoId)aplicarModeloHoje(modeloSugeridoId); document.getElementById('banner-modelo').style.display='none';}
-function dispensarBanner(){estado.bannerDispensado=hoje(); document.getElementById('banner-modelo').style.display='none'; salvar();}
-
-/* ═══════════ HÁBITOS ═══════════ */
-function toggleAddHabito(){document.getElementById('form-habito').classList.toggle('open');}
-function addHabito(){
-    const nome=document.getElementById('habito-nome').value.trim();
-    const cor=document.getElementById('habito-cor').value;
-    if(!nome){toast('Dê um nome ao hábito.','aviso'); return;}
-    estado.habitos.push({id:uid(),nome,cor,historico:[]});
-    document.getElementById('habito-nome').value='';
-    document.getElementById('form-habito').classList.remove('open');
-    renderHabitos(); salvar();
-}
-function toggleHabito(id){
-    const h=estado.habitos.find(x=>x.id===id); if(!h)return;
-    const d=hoje(); const i=h.historico.indexOf(d);
-    if(i>=0)h.historico.splice(i,1); else h.historico.push(d);
-    renderHabitos(); salvar();
-}
-function removerHabito(id){
-    miniModalConfirmar('Remover este hábito?',()=>{
-        estado.habitos=estado.habitos.filter(x=>x.id!==id); renderHabitos(); salvar();
-    });
-}
+/* Hábitos e rotinas-modelo saíram da tela (dez/2026). Os dados antigos continuam guardados. */
 function streakHabito(h){
     let s=0; const d=new Date();
     if(!h.historico.includes(hoje()))d.setDate(d.getDate()-1); // hoje ainda não marcado: sequência vem de ontem
@@ -1066,18 +806,7 @@ function streakHabito(h){
     }
     return s;
 }
-function renderHabitos(){
-    const cont=document.getElementById('lista-habitos');
-    if(estado.habitos.length===0){cont.innerHTML='<p class="text-xs text-slate-500 italic">Nenhum hábito ainda. Ex: treino, leitura, sem açúcar...</p>'; return;}
-    const d=hoje();
-    cont.innerHTML=estado.habitos.map(h=>{
-        const on=h.historico.includes(d); const cor=COR_HABITO[h.cor]||'#34d399'; const s=streakHabito(h);
-        return `<span class="chip-hab ${on?'on':''}" onclick="toggleHabito(${h.id})" oncontextmenu="event.preventDefault();removerHabito(${h.id})" style="${on?`background:${cor}22; border-color:${cor}; color:${cor}`:''}">
-            <span style="font-size:.7rem">${on?'✓':'○'}</span>${escapeHTML(h.nome)}${s>0?`<span style="opacity:.8">🔥${s}</span>`:''}
-            <span onclick="event.stopPropagation();removerHabito(${h.id})" style="opacity:.5; padding-left:.2rem">×</span>
-        </span>`;
-    }).join('');
-}
+function renderHabitos(){}
 
 /* ═══════════ REMÉDIO & SUPLEMENTOS ═══════════ */
 function seedSuplementos(){
@@ -1233,66 +962,6 @@ function renderTarefas(){
     </li>`).join('');
 }
 
-/* ═══════════ TIMER FOCO ═══════════ */
-let timerInterval=null,timerSegundos=25*60,timerRodando=false,timerModo='foco',timerFim=0,timerAudio=null;
-function setModoTimer(modo){
-    if(timerRodando)return;
-    timerModo=modo; timerSegundos=MODOS_TIMER[modo].seg;
-    ['foco','pausa','longa'].forEach(m=>{
-        const btn=document.getElementById('btn-timer-'+m); if(!btn)return;
-        const c=MODOS_TIMER[m].cor.replace('#','');
-        if(m===modo){btn.style.background=`rgba(${parseInt(c.slice(0,2),16)},${parseInt(c.slice(2,4),16)},${parseInt(c.slice(4,6),16)},0.15)`; btn.style.color=MODOS_TIMER[m].cor; btn.style.borderColor=MODOS_TIMER[m].cor+'55';}
-        else{btn.style.background='var(--card2)'; btn.style.color='#64748b'; btn.style.borderColor='var(--border2)';}
-    });
-    atualizarDisplayTimer();
-}
-function atualizarDisplayTimer(){
-    const seg=Math.max(0,timerSegundos);
-    const m=String(Math.floor(seg/60)).padStart(2,'0'), s=String(seg%60).padStart(2,'0');
-    const el=document.getElementById('timer-display'); if(el){el.innerText=`${m}:${s}`; el.style.color=MODOS_TIMER[timerModo].cor;}
-    const lbl=document.getElementById('timer-label'); if(lbl)lbl.innerText=MODOS_TIMER[timerModo].label;
-    if(timerRodando)document.title=`${m}:${s} · Painel Foco`; else document.title='Painel Foco · Rotina';
-}
-function tickTimer(){
-    if(!timerRodando)return;
-    timerSegundos=Math.round((timerFim-Date.now())/1000);
-    if(timerSegundos<=0){concluirTimer(); return;}
-    atualizarDisplayTimer();
-}
-function concluirTimer(){
-    clearInterval(timerInterval); timerRodando=false;
-    timerSegundos=MODOS_TIMER[timerModo].seg; // pronto pra iniciar de novo
-    atualizarDisplayTimer();
-    const btn=document.getElementById('btn-timer-toggle'); if(btn){btn.innerText='▶ Iniciar'; btn.style.background='#be123c';}
-    try{
-        const ctx=timerAudio||new AudioContext(); if(ctx.state==='suspended')ctx.resume();
-        const osc=ctx.createOscillator(),g=ctx.createGain(); osc.connect(g); g.connect(ctx.destination); osc.frequency.value=880;
-        g.gain.setValueAtTime(.3,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+1); osc.start(); osc.stop(ctx.currentTime+1);
-    }catch(_){}
-    try{if(navigator.vibrate)navigator.vibrate([300,150,300]);}catch(_){}
-    toast('Tempo concluído! 🎯');
-    if(estado.notif&&estado.notif.timer)notificarLocal('⏱ Timer Foco',timerModo==='foco'?'Foco concluído! Hora da pausa.':'Pausa acabou. Bora focar!','timer');
-}
-function toggleTimer(){
-    const btn=document.getElementById('btn-timer-toggle');
-    if(timerRodando){
-        clearInterval(timerInterval); timerRodando=false;
-        timerSegundos=Math.max(0,Math.round((timerFim-Date.now())/1000));
-        atualizarDisplayTimer();
-        if(btn){btn.innerText='▶ Continuar'; btn.style.background='#7f1d1d';}
-    }else{
-        // cria o áudio no toque do usuário (iPhone só libera som assim)
-        try{ if(!timerAudio)timerAudio=new AudioContext(); if(timerAudio.state==='suspended')timerAudio.resume(); }catch(_){}
-        if(timerSegundos<=0)timerSegundos=MODOS_TIMER[timerModo].seg;
-        timerFim=Date.now()+timerSegundos*1000;
-        timerRodando=true; if(btn){btn.innerText='⏸ Pausar'; btn.style.background='#be123c';}
-        clearInterval(timerInterval); timerInterval=setInterval(tickTimer,500);
-    }
-}
-function resetTimer(){clearInterval(timerInterval); timerRodando=false; timerSegundos=MODOS_TIMER[timerModo].seg; const btn=document.getElementById('btn-timer-toggle'); if(btn){btn.innerText='▶ Iniciar'; btn.style.background='#be123c';} atualizarDisplayTimer();}
-// ao voltar pro app (tela desbloqueada), atualiza na hora
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickTimer();});
-
 /* ═══════════ PERSISTÊNCIA ═══════════ */
 function salvar(){
     if(appCarregando)return;
@@ -1335,7 +1004,7 @@ function prunarDias(){
         if(dt<limite && k!==hoje())delete estado.blocosPorDia[k];
     });
 }
-function renderTudo(){renderTimeline(); renderHabitos(); seedSuplementos(); renderSuplementos(); renderTarefas(); renderModelos(); renderGridSemana(); checarSugestaoDia(); finSeed(); renderFinancas(); seedSaude(); renderSaude();}
+function renderTudo(){renderTimeline(); seedSuplementos(); renderSuplementos(); renderTarefas(); finSeed(); renderFinancas(); seedSaude(); renderSaude();}
 
 /* ═══════════ ASSISTENTE IA (Gemini via /api/ia) ═══════════ */
 let iaHist=[], iaPendentes=[], iaOcupado=false;
@@ -1585,42 +1254,83 @@ function mesAbertoMaisAntigo(){const ms=fin().movimentos.map(m=>mesDe(m.data)).s
 function contaPorId(id){return fin().contas.find(c=>c.id===id);}
 function envPorId(id){return fin().envelopes.find(e=>e.id===id);}
 
+/* ── navegação interna das finanças ── */
+let finSubAtual='resumo', lancTipoAtual='saida', lancCatSel=null;
+function finSub(id){
+    finSubAtual=id;
+    ['resumo','lancar','planejar'].forEach(s=>{
+        document.getElementById('fin-'+s).style.display=s===id?'':'none';
+        document.getElementById('fin-tab-'+s).classList.toggle('on',s===id);
+    });
+    renderFinancas();
+    window.scrollTo({top:0,behavior:'smooth'});
+}
+function abrirLancar(tipo){
+    mudarAba('financas'); finSub('lancar'); lancTipo(tipo||'saida');
+    setTimeout(()=>document.getElementById('lanc-valor').focus(),150);
+}
+function dataInputHoje(){return hoje();}
 function preencherSelectsFin(){
     const f=fin();
     const optC=f.contas.map(c=>`<option value="${c.id}">${c.emoji} ${escapeHTML(c.nome)}</option>`).join('');
-    const optE=f.envelopes.map(e=>`<option value="${e.id}">${e.emoji} ${escapeHTML(e.nome)}</option>`).join('');
-    ['ent-conta','sai-conta'].forEach(id=>{const el=document.getElementById(id); if(el){const v=el.value; el.innerHTML=optC; if(v)el.value=v;}});
-    const se=document.getElementById('sai-envelope'); if(se){const v=se.value; se.innerHTML=optE; if(v)se.value=v;}
+    ['lanc-conta','lanc-destino'].forEach(id=>{const el=document.getElementById(id); if(el){const v=el.value; el.innerHTML=optC; if(v&&f.contas.some(c=>String(c.id)===v))el.value=v;}});
+    const dest=document.getElementById('lanc-destino'), orig=document.getElementById('lanc-conta');
+    if(dest&&orig&&dest.value===orig.value&&f.contas.length>1)dest.value=String(f.contas.find(c=>String(c.id)!==orig.value).id);
+    const dt=document.getElementById('lanc-data'); if(dt&&!dt.value)dt.value=dataInputHoje();
+    renderLancCats();
 }
-
-function registrarEntrada(){
-    const desc=document.getElementById('ent-desc').value.trim();
-    const valor=r2(parseFloat(document.getElementById('ent-valor').value));
-    const origem=document.getElementById('ent-origem').value;
-    const contaId=parseInt(document.getElementById('ent-conta').value);
-    if(!desc||valor<=0){toast('Preencha descrição e valor.','aviso'); return;}
-    const c=contaPorId(contaId); if(!c){toast('Escolha a conta.','aviso'); return;}
-    c.saldo=r2(c.saldo+valor);
-    fin().movimentos.push({id:uid(),tipo:'entrada',desc,valor,contaId,origem,data:Date.now()});
-    document.getElementById('ent-desc').value=''; document.getElementById('ent-valor').value='';
-    renderFinancas(); salvar();
-    toast(`Entrada de ${brl(valor)} em ${c.nome}.`);
+function renderLancCats(){
+    const el=document.getElementById('lanc-cats'); if(!el)return;
+    const envs=fin().envelopes;
+    if(lancCatSel==null||!envs.some(e=>e.id===lancCatSel)){ const nf=envs.find(e=>!/fixo/i.test(e.nome)); lancCatSel=nf?nf.id:(envs[0]&&envs[0].id); }
+    el.innerHTML=envs.map(e=>`<button onclick="lancCatSel=${e.id}; renderLancCats()" class="chip-cat ${e.id===lancCatSel?'on':''}">${e.emoji} ${escapeHTML(e.nome)}</button>`).join('');
 }
-function registrarSaida(){
-    const desc=document.getElementById('sai-desc').value.trim();
-    const valor=r2(parseFloat(document.getElementById('sai-valor').value));
-    const contaId=parseInt(document.getElementById('sai-conta').value);
-    const envelopeId=parseInt(document.getElementById('sai-envelope').value);
-    if(!desc||valor<=0){toast('Preencha descrição e valor.','aviso'); return;}
-    const c=contaPorId(contaId); const e=envPorId(envelopeId);
-    if(!c){toast('Escolha a conta.','aviso'); return;}
+function lancTipo(t){
+    lancTipoAtual=t;
+    ['saida','entrada','transf'].forEach(x=>document.getElementById('lanc-t-'+x).classList.toggle('on',x===t));
+    document.getElementById('lanc-cats').style.display=t==='saida'?'flex':'none';
+    document.getElementById('lanc-origem').style.display=t==='entrada'?'':'none';
+    document.getElementById('lanc-destino-box').style.display=t==='transf'?'':'none';
+    document.getElementById('lanc-conta-lbl').innerText=t==='entrada'?'Entrou em':'Saiu de';
+    document.getElementById('lanc-desc').placeholder=t==='saida'?'Descrição (ex: Mercado, Gasolina)':t==='entrada'?'Descrição (ex: Corte, Venda)':'Descrição (opcional)';
+    const b=document.getElementById('lanc-btn');
+    b.innerText=t==='saida'?'Lançar gasto':t==='entrada'?'Lançar entrada':'Transferir';
+    b.style.background=t==='saida'?'#be123c':t==='entrada'?'#059669':'#0369a1';
+    preencherSelectsFin();
+}
+// data do input (YYYY-MM-DD) vira timestamp; hoje = agora, outro dia = meio-dia
+function tsDaData(v){
+    if(!v||v===hoje())return Date.now();
+    const [a,m,d]=v.split('-').map(Number); return new Date(a,m-1,d,12,0,0).getTime();
+}
+function lancar(){
+    const t=lancTipoAtual;
+    const valor=r2(parseFloat(document.getElementById('lanc-valor').value));
+    let desc=document.getElementById('lanc-desc').value.trim();
+    const contaId=parseInt(document.getElementById('lanc-conta').value);
+    const data=tsDaData(document.getElementById('lanc-data').value);
+    if(!(valor>0)){toast('Digite o valor.','aviso'); document.getElementById('lanc-valor').focus(); return;}
+    const c=contaPorId(contaId); if(!c){toast('Cadastre uma conta em Planejar.','aviso'); return;}
+    const limpar=()=>{document.getElementById('lanc-valor').value=''; document.getElementById('lanc-desc').value=''; document.getElementById('lanc-data').value=hoje(); renderFinancas(); salvar();};
+    if(t==='entrada'){
+        if(!desc)desc=document.getElementById('lanc-origem').value;
+        c.saldo=r2(c.saldo+valor);
+        fin().movimentos.push({id:uid(),tipo:'entrada',desc,valor,contaId,origem:document.getElementById('lanc-origem').value,data});
+        limpar(); toast(`Entrada de ${brl(valor)} em ${c.nome}.`); return;
+    }
+    if(t==='transf'){
+        const d=contaPorId(parseInt(document.getElementById('lanc-destino').value));
+        if(!d||d.id===c.id){toast('Escolha contas diferentes.','aviso'); return;}
+        c.saldo=r2(c.saldo-valor); d.saldo=r2(d.saldo+valor);
+        fin().movimentos.push({id:uid(),tipo:'transf',desc:desc||('Transferência para '+d.nome),valor,contaId:c.id,contaDestinoId:d.id,data});
+        limpar(); toast(`${brl(valor)} de ${c.nome} para ${d.nome}.`); return;
+    }
+    const e=envPorId(lancCatSel);
+    if(!desc)desc=e?e.nome:'Gasto';
     const exec=()=>{
         c.saldo=r2(c.saldo-valor);
-        if(e)e.gasto=r2(e.gasto+valor);
-        fin().movimentos.push({id:uid(),tipo:'saida',desc,valor,contaId,envelopeId,data:Date.now()});
-        document.getElementById('sai-desc').value=''; document.getElementById('sai-valor').value='';
-        renderFinancas(); salvar();
-        toast(`Saída de ${brl(valor)} em ${c.nome}.`);
+        fin().movimentos.push({id:uid(),tipo:'saida',desc,valor,contaId,envelopeId:e?e.id:null,data});
+        limpar(); toast(`Gasto de ${brl(valor)} em ${c.nome}.`);
     };
     if(valor>c.saldo)miniModalConfirmar(`Valor maior que o saldo de ${c.nome}. Lançar mesmo assim?`,exec);
     else exec();
@@ -1629,7 +1339,8 @@ function estornarMov(id,silencioso){
     const f=fin(); const i=f.movimentos.findIndex(m=>m.id===id); if(i<0)return;
     const m=f.movimentos[i]; const c=contaPorId(m.contaId);
     if(m.tipo==='entrada'){ if(c)c.saldo=r2(c.saldo-m.valor); }
-    else { if(c)c.saldo=r2(c.saldo+m.valor); const e=envPorId(m.envelopeId); if(e)e.gasto=r2(Math.max(0,e.gasto-m.valor)); }
+    else if(m.tipo==='transf'){ if(c)c.saldo=r2(c.saldo+m.valor); const d=contaPorId(m.contaDestinoId); if(d)d.saldo=r2(d.saldo-m.valor); }
+    else { if(c)c.saldo=r2(c.saldo+m.valor); }
     // desfaz o que o pagamento mudou em conta fixa / dívida
     if(m.fixaId){ const fx=f.fixas.find(x=>x.id===m.fixaId); if(fx)fx.pagoMes=m.pagoMesAnterior||null; }
     if(m.dividaId){
@@ -1641,7 +1352,12 @@ function estornarMov(id,silencioso){
         }
     }
     f.movimentos.splice(i,1); renderFinancas(); salvar();
-    if(!silencioso)toast('Lançamento estornado.');
+    if(!silencioso)toast('Lançamento desfeito.');
+}
+function desfazerMov(id){
+    const m=fin().movimentos.find(x=>x.id===id); if(!m)return;
+    miniModalConfirmar(`Desfazer "${m.desc}" (${brl(m.valor)})? O saldo da conta volta ao que era.`,()=>estornarMov(id));
+    document.getElementById('mini-modal-ok').innerText='Desfazer';
 }
 
 /* Contas */
@@ -1653,58 +1369,160 @@ function addConta(){
 }
 function editarSaldoConta(id,val){const c=contaPorId(id); if(c){c.saldo=r2(parseFloat(val)||0); renderFinancas(); salvar();}}
 function renomearConta(id){const c=contaPorId(id); if(!c)return; miniModalInput('Novo nome da conta:','text',n=>{n=String(n).trim(); if(n){c.nome=n; renderFinancas(); salvar();}});}
-function removerConta(id){miniModalConfirmar('Remover esta conta? O saldo dela sai do patrimônio.',()=>{fin().contas=fin().contas.filter(c=>c.id!==id); renderFinancas(); salvar();});}
+function removerConta(id){miniModalConfirmar('Remover esta conta? O saldo dela sai do total.',()=>{fin().contas=fin().contas.filter(c=>c.id!==id); renderFinancas(); salvar();});}
 
-/* Envelopes */
+/* Categorias (no dado continuam se chamando "envelopes") */
 function addEnvelope(){
-    miniModalInput('Nome do novo envelope (categoria):','text',nome=>{
+    miniModalInput('Nome da nova categoria:','text',nome=>{
         nome=String(nome).trim(); if(!nome)return;
-        fin().envelopes.push({id:uid(),nome,emoji:'✉️',limite:0,gasto:0}); renderFinancas(); salvar();
+        miniModalInput('Um emoji pra ela (opcional):','text',em=>{
+            fin().envelopes.push({id:uid(),nome,emoji:String(em||'').trim()||'🏷️',limite:0,gasto:0}); renderFinancas(); salvar();
+        });
     });
 }
+function renomearEnvelope(id){const e=envPorId(id); if(!e)return; miniModalInput('Novo nome da categoria:','text',n=>{n=String(n).trim(); if(n){e.nome=n; renderFinancas(); salvar();}}); setTimeout(()=>{const i=document.getElementById('mini-modal-input'); if(i)i.value=e.nome;},60);}
 function editarLimite(id,val){const e=envPorId(id); if(e){e.limite=r2(parseFloat(val)||0); renderFinancas(); salvar();}}
-function removerEnvelope(id){miniModalConfirmar('Remover este envelope?',()=>{fin().envelopes=fin().envelopes.filter(e=>e.id!==id); renderFinancas(); salvar();});}
-
-/* Fechar mês: arquiva o mês mais antigo em aberto (assim fechar dezembro no dia 2 de janeiro fica como dezembro) */
+function removerEnvelope(id){miniModalConfirmar('Remover esta categoria? Os gastos já lançados continuam no extrato.',()=>{fin().envelopes=fin().envelopes.filter(e=>e.id!==id); renderFinancas(); salvar();});}
 function gastoEnvelope(movs,id){return r2(movs.filter(m=>m.tipo==='saida'&&m.envelopeId===id).reduce((s,m)=>s+m.valor,0));}
-function fecharMes(){
-    const f=fin();
-    const alvo=mesAbertoMaisAntigo();
-    if(!alvo){toast('Nenhum movimento em aberto ainda.','aviso'); return;}
-    const atual=alvo===mesRef();
-    miniModalConfirmar(`Fechar ${nomeMes(alvo)}${atual?' (mês atual)':''}? Guarda o resumo no histórico e tira esses lançamentos do extrato. Os saldos das contas continuam.`,()=>{
-        const fechar=f.movimentos.filter(m=>mesDe(m.data)===alvo);
-        const resto=f.movimentos.filter(m=>mesDe(m.data)!==alvo);
-        const entrou=fechar.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor,0);
-        const saiu=fechar.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor,0);
-        f.historico.unshift({
-            mesRef:alvo, entrou:r2(entrou), saiu:r2(saiu), sobra:r2(entrou-saiu),
-            envelopes:f.envelopes.map(e=>({nome:e.nome,emoji:e.emoji,limite:e.limite,gasto:gastoEnvelope(fechar,e.id)})),
-            fechadoEm:Date.now()
-        });
-        f.historico.sort((a,b)=>b.mesRef.localeCompare(a.mesRef));
-        f.movimentos=resto;
-        f.envelopes.forEach(e=>e.gasto=gastoEnvelope(resto,e.id));
-        renderFinancas(); salvar();
-        toast(`${nomeMes(alvo)} fechado e arquivado. 📚`);
-    });
-    document.getElementById('mini-modal-ok').innerText='Fechar mês';
+
+/* ── cálculos do mês ── */
+function pendenteMes(){ // contas fixas e parcelas/faturas deste mês que ainda não foram pagas
+    const f=fin(), ref=mesRef(); const itens=[];
+    f.fixas.forEach(x=>{ if(x.pagoMes!==ref)itens.push({nome:x.nome,valor:r2(x.valor)}); });
+    f.dividas.forEach(d=>{ if(!quitada(d)&&d.pagoMes!==ref){const v=compromissoMes(d); if(v>0)itens.push({nome:(ehCartao(d)?'Fatura ':'Parcela ')+d.nome,valor:v});} });
+    return {itens,total:r2(itens.reduce((s,i)=>s+i.valor,0))};
+}
+function gastoDiaADia(ref){return r2(movsDoMes(ref||mesRef()).filter(m=>m.tipo==='saida'&&!m.fixaId&&!m.dividaId).reduce((s,m)=>s+m.valor,0));}
+// meses para o gráfico: lançamentos guardados + meses fechados na versão antiga do app
+function resumoMeses(){
+    const f=fin(); const map={};
+    f.movimentos.forEach(m=>{ if(m.tipo!=='entrada'&&m.tipo!=='saida')return; const k=mesDe(m.data); const o=map[k]||(map[k]={mesRef:k,entrou:0,saiu:0}); if(m.tipo==='entrada')o.entrou+=m.valor; else o.saiu+=m.valor; });
+    (f.historico||[]).forEach(h=>{ const o=map[h.mesRef]; if(o){o.entrou+=h.entrou||0; o.saiu+=h.saiu||0;} else map[h.mesRef]={mesRef:h.mesRef,entrou:h.entrou||0,saiu:h.saiu||0}; });
+    if(!map[mesRef()])map[mesRef()]={mesRef:mesRef(),entrou:0,saiu:0};
+    return Object.values(map).map(o=>({...o,entrou:r2(o.entrou),saiu:r2(o.saiu),sobra:r2(o.entrou-o.saiu)})).sort((a,b)=>a.mesRef.localeCompare(b.mesRef));
 }
 
 function renderFinancas(){
-    const f=fin();
-    const entrou=entrouMes(), saiu=saiuMes();
-    const pE=document.getElementById('fin-patrimonio'); if(!pE)return;
-    pE.innerText=brl(patrimonio());
-    const antigo=mesAbertoMaisAntigo();
-    document.getElementById('fin-mes-ref').innerHTML=nomeMes(mesRef())+(antigo&&antigo<mesRef()?`<br><span style="color:#fbbf24; text-transform:none">${nomeMes(antigo)} ainda aberto</span>`:'');
+    const f=fin(); if(!document.getElementById('fin-livre'))return;
+    const ref=mesRef(), movsMes=movsDoMes(ref);
+    // mantém o "gasto" de cada categoria = gasto deste mês (a virada do mês é automática)
+    f.envelopes.forEach(e=>e.gasto=gastoEnvelope(movsMes,e.id));
+    preencherSelectsFin();
+    if(finSubAtual==='resumo')renderResumo();
+    if(finSubAtual==='lancar')renderExtrato();
+    if(finSubAtual==='planejar')renderPlanejar();
+}
+
+function renderResumo(){
+    const f=fin(), ref=mesRef(), movsMes=movsDoMes(ref);
+    const entrou=r2(entrouMes()), saiu=r2(saiuMes()), pend=pendenteMes();
+    const livre=r2(entrou-saiu-pend.total);
+    const hj=new Date(), dim=diasNoMes(hj.getFullYear(),hj.getMonth()), restam=dim-hj.getDate()+1;
+    document.getElementById('fin-mes-nome').innerText=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][hj.getMonth()];
+    const lE=document.getElementById('fin-livre'); lE.innerText=brl(livre); lE.style.color=livre>=0?'#f1f5f9':'#fb7185';
+    let sub='';
+    if(entrou===0&&saiu===0&&pend.total===0)sub='Lance suas entradas e gastos em ➕ Lançar pra ver aqui.';
+    else if(livre>0)sub=`≈ <b>${brl(livre/restam)}</b> por dia nos ${restam} dia${restam>1?'s':''} que faltam`;
+    else if(livre<0)sub=entrou===0?'Ainda não entrou nada este mês. Lance as entradas pra conta fechar.':`Faltam ${brl(-livre)} pra cobrir o mês`;
+    else sub='Zerado: tudo que entrou já tem destino';
+    document.getElementById('fin-livre-sub').innerHTML=sub+(pend.total>0?` · já desconta ${brl(pend.total)} a pagar`:'');
     document.getElementById('fin-entrou').innerText=brlc(entrou);
     document.getElementById('fin-saiu').innerText=brlc(saiu);
-    const sobra=entrou-saiu;
-    const sE=document.getElementById('fin-sobra'); sE.innerText=brlc(sobra); sE.style.color=sobra>=0?'#38bdf8':'#fb7185';
-    preencherSelectsFin();
+    document.getElementById('fin-pendente').innerText=brlc(pend.total);
+    document.getElementById('fin-patrimonio').innerText=brl(patrimonio())+(f.colchao&&f.colchao.atual>0?`  ·  🛡️ ${brl(f.colchao.atual)}`:'');
+    document.getElementById('fin-contas-mini').innerHTML=f.contas.map(c=>`<span class="text-[11px] px-2 py-1 rounded-lg" style="background:rgba(255,255,255,.05); color:${c.saldo<0?'#fb7185':'#cbd5e1'}">${c.emoji} ${escapeHTML(c.nome)} <b>${brlc(c.saldo)}</b></span>`).join('');
 
-    // contas
+    // ritmo de gasto do dia a dia
+    const rit=document.getElementById('fin-ritmo');
+    const dia=hj.getDate(), varMes=gastoDiaADia(ref);
+    const limites=f.envelopes.filter(e=>!/fixo/i.test(e.nome)).reduce((s,e)=>s+(e.limite||0),0);
+    const compromissos=r2(f.fixas.reduce((s,x)=>s+x.valor,0)+f.dividas.filter(d=>!quitada(d)).reduce((s,d)=>s+compromissoMes(d),0));
+    const orc=limites>0?limites:(entrou>0?r2(entrou-compromissos):0);
+    if(dia>=3&&varMes>0&&orc>0){
+        const porDia=varMes/dia, proj=r2(porDia*dim);
+        const ok=proj<=orc;
+        rit.style.display='block';
+        rit.style.background=ok?'rgba(52,211,153,.06)':'rgba(251,113,133,.07)';
+        rit.style.border='1px solid '+(ok?'rgba(52,211,153,.25)':'rgba(251,113,133,.3)');
+        rit.innerHTML=ok
+            ?`<span class="text-emerald-300">✅ <b>Ritmo bom.</b> Você gasta ${brl(porDia)}/dia no dia a dia. Nesse passo fecha o mês em ${brl(proj)}, dentro dos ${brl(orc)} ${limites>0?'dos seus limites':'que sobram depois das contas'}.</span>`
+            :`<span class="text-rose-300">⚠️ <b>Ritmo alto.</b> Você gasta ${brl(porDia)}/dia no dia a dia. Nesse passo fecha o mês em ${brl(proj)}, ${brl(proj-orc)} acima ${limites>0?'dos seus limites':'do que sobra depois das contas'}. Pra fechar no azul, segure em ${brl(Math.max(0,(orc-varMes)/(dim-dia+1)))}/dia.</span>`;
+    } else rit.style.display='none';
+
+    renderAlertaVenc();
+
+    // gastos por categoria
+    const porCat=f.envelopes.map(e=>({nome:e.nome,emoji:e.emoji,limite:e.limite||0,gasto:gastoEnvelope(movsMes,e.id)}));
+    const semCat=r2(movsMes.filter(m=>m.tipo==='saida'&&!envPorId(m.envelopeId)).reduce((s,m)=>s+m.valor,0));
+    if(semCat>0)porCat.push({nome:'Parcelas, faturas e outros',emoji:'🧾',limite:0,gasto:semCat});
+    const vis=porCat.filter(c=>c.gasto>0||c.limite>0).sort((a,b)=>b.gasto-a.gasto);
+    const maxG=Math.max(1,...vis.map(c=>Math.max(c.gasto,c.limite)));
+    document.getElementById('fin-cats').innerHTML=vis.length?vis.map(c=>{
+        const est=c.limite>0&&c.gasto>c.limite, perto=c.limite>0&&!est&&c.gasto>=c.limite*.8;
+        const cor=est?'#fb7185':perto?'#fbbf24':'#38bdf8';
+        const w=c.limite>0?Math.min(100,c.gasto/c.limite*100):(c.gasto/maxG*100);
+        const dir=c.limite>0?(est?`<span style="color:#fb7185">passou ${brl(c.gasto-c.limite)}</span>`:`<span class="text-slate-500">resta ${brl(c.limite-c.gasto)}</span>`):'';
+        return `<div><div class="flex justify-between text-xs mb-1"><span class="text-slate-200 truncate">${c.emoji} ${escapeHTML(c.nome)}</span><span class="shrink-0 pl-2"><b class="text-slate-100">${brl(c.gasto)}</b>${c.limite>0?`<span class="text-slate-500"> / ${brlc(c.limite)}</span>`:''}</span></div>
+            <div class="w-full rounded-full h-1.5" style="background:rgba(255,255,255,.06)"><div class="h-1.5 rounded-full" style="width:${w}%; background:${cor}"></div></div>
+            ${dir?`<div class="text-[10px] text-right mt-0.5">${dir}</div>`:''}</div>`;
+    }).join(''):'<p class="text-xs text-slate-500 italic">Nenhum gasto lançado este mês.</p>';
+
+    // gráfico dos últimos 6 meses
+    const meses=resumoMeses().slice(-6);
+    const mx=Math.max(1,...meses.map(m=>Math.max(m.entrou,m.saiu)));
+    document.getElementById('fin-grafico').innerHTML=`<div class="flex items-end gap-2" style="height:120px">${meses.map(m=>`
+        <div class="flex-1 flex flex-col items-center justify-end h-full">
+            <div class="flex items-end gap-0.5 w-full justify-center" style="height:100px">
+                <div title="Entrou ${brl(m.entrou)}" style="width:40%; max-width:16px; height:${Math.max(2,m.entrou/mx*100)}%; background:#34d399; border-radius:4px 4px 0 0; opacity:${m.entrou?1:.25}"></div>
+                <div title="Gastou ${brl(m.saiu)}" style="width:40%; max-width:16px; height:${Math.max(2,m.saiu/mx*100)}%; background:#fb7185; border-radius:4px 4px 0 0; opacity:${m.saiu?1:.25}"></div>
+            </div>
+            <div class="text-[10px] mt-1 ${m.mesRef===ref?'text-emerald-400 font-bold':'text-slate-500'}">${nomeMes(m.mesRef).split('/')[0]}</div>
+        </div>`).join('')}</div>`;
+    document.getElementById('lista-historico').innerHTML=meses.slice().reverse().map(m=>`
+        <div class="flex items-center justify-between text-[11px] py-1" style="border-bottom:1px solid var(--border2)">
+            <span class="text-slate-300 w-16">${nomeMes(m.mesRef)}</span>
+            <span class="text-emerald-400">+${brlc(m.entrou)}</span>
+            <span class="text-rose-400">−${brlc(m.saiu)}</span>
+            <span class="font-bold w-20 text-right ${m.sobra>=0?'text-sky-400':'text-rose-400'}">${m.sobra>=0?'+':''}${brlc(m.sobra)}</span>
+        </div>`).join('');
+}
+
+function renderExtrato(){
+    const f=fin(); const sel=document.getElementById('ext-mes'); if(!sel)return;
+    const meses=[...new Set(f.movimentos.map(m=>mesDe(m.data)).concat([mesRef()]))].sort().reverse();
+    const v=sel.value; sel.innerHTML=meses.map(m=>`<option value="${m}">${nomeMes(m)}</option>`).join('')+'<option value="todos">Todos</option>';
+    sel.value=v&&(v==='todos'||meses.includes(v))?v:mesRef();
+    const q=document.getElementById('ext-busca').value.trim().toLowerCase();
+    let movs=f.movimentos.filter(m=>sel.value==='todos'||mesDe(m.data)===sel.value);
+    const txt=m=>{const c=contaPorId(m.contaId), e=envPorId(m.envelopeId), d=contaPorId(m.contaDestinoId); return [m.desc,m.origem,c&&c.nome,e&&e.nome,d&&d.nome,String(m.valor).replace('.',',')].filter(Boolean).join(' ').toLowerCase();};
+    if(q)movs=movs.filter(m=>txt(m).includes(q));
+    movs=movs.slice().sort((a,b)=>b.data-a.data);
+    const tE=movs.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor,0), tS=movs.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor,0);
+    document.getElementById('ext-total').innerHTML=movs.length?`${movs.length} lançamento${movs.length>1?'s':''} · <span class="text-emerald-400">+${brl(tE)}</span> · <span class="text-rose-400">−${brl(tS)}</span>`:'';
+    const ext=document.getElementById('lista-extrato');
+    if(!movs.length){ext.innerHTML=`<p class="text-xs text-slate-500 italic">${q?'Nada encontrado.':'Nenhum lançamento neste mês.'}</p>`; return;}
+    let ultimoDia='';
+    ext.innerHTML=movs.map(m=>{
+        const c=contaPorId(m.contaId), e=m.envelopeId?envPorId(m.envelopeId):null, dd=contaPorId(m.contaDestinoId);
+        const ent=m.tipo==='entrada', tr=m.tipo==='transf';
+        const dia=new Date(m.data).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+        const cab=dia!==ultimoDia?`<div class="text-[10px] font-bold text-slate-500 uppercase pt-2">${dia}</div>`:''; ultimoDia=dia;
+        const sub=tr?`${c?escapeHTML(c.nome):'—'} → ${dd?escapeHTML(dd.nome):'—'}`:`${c?escapeHTML(c.nome):'—'}${ent?(m.origem?' · '+escapeHTML(m.origem):''):(e?' · '+e.emoji+' '+escapeHTML(e.nome):'')}`;
+        return cab+`<div class="flex items-center justify-between p-2.5 rounded-lg text-sm" style="background:var(--card2); border:1px solid var(--border2)">
+            <div class="min-w-0">
+                <div class="text-slate-200 font-medium truncate">${escapeHTML(m.desc)}</div>
+                <div class="text-[10px] text-slate-500 truncate">${sub}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="font-bold ${tr?'text-sky-400':ent?'text-emerald-400':'text-rose-400'}">${tr?'⇄':ent?'+':'−'} ${brl(m.valor)}</span>
+                <button onclick="desfazerMov(${m.id})" title="Desfazer" class="text-slate-500 hover:text-amber-400 bg-transparent border-none cursor-pointer text-base">↩</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function renderPlanejar(){
+    const f=fin();
     document.getElementById('lista-contas').innerHTML=f.contas.map(c=>`
         <div class="rounded-xl p-3 flex items-center justify-between gap-2" style="background:var(--card2); border:1px solid var(--border2)">
             <div class="flex items-center gap-2 min-w-0">
@@ -1713,72 +1531,20 @@ function renderFinancas(){
             </div>
             <div class="flex items-center gap-1 shrink-0">
                 <span class="text-slate-500 text-xs">R$</span>
-                <input type="number" step="0.01" value="${r2(c.saldo).toFixed(2)}" onchange="editarSaldoConta(${c.id},this.value)" class="w-20 text-right bg-transparent focus:outline-none font-bold text-slate-100 text-sm">
+                <input type="number" step="0.01" value="${r2(c.saldo).toFixed(2)}" onchange="editarSaldoConta(${c.id},this.value)" class="w-24 text-right bg-transparent focus:outline-none font-bold text-slate-100 text-sm">
                 <button onclick="removerConta(${c.id})" class="text-slate-600 hover:text-rose-400 bg-transparent border-none cursor-pointer text-sm pl-1">×</button>
             </div>
         </div>`).join('') || '<p class="text-xs text-slate-500 italic">Nenhuma conta. Toque em + Conta.</p>';
-
-    // envelopes
-    document.getElementById('lista-envelopes').innerHTML=f.envelopes.map(e=>{
-        const disp=r2(e.limite-e.gasto);
-        const perc=e.limite>0?Math.min(100,Math.round((e.gasto/e.limite)*100)):0;
-        const estourou=e.gasto>e.limite&&e.limite>0;
-        const cor=estourou?'#fb7185':perc>=80?'#fbbf24':'#34d399';
-        return `<div class="rounded-xl p-3.5 space-y-2" style="background:var(--card2); border:1px solid ${estourou?'rgba(251,113,133,.4)':'var(--border2)'}">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-semibold text-slate-100 min-w-0 truncate">${e.emoji} ${escapeHTML(e.nome)}</span>
-                <div class="flex items-center gap-1.5 shrink-0 text-xs">
-                    <span class="text-slate-500">limite</span>
-                    <span class="text-slate-500">R$</span>
-                    <input type="number" step="0.01" value="${r2(e.limite).toFixed(2)}" onchange="editarLimite(${e.id},this.value)" class="w-16 text-right bg-transparent focus:outline-none font-bold text-slate-200">
-                    <button onclick="removerEnvelope(${e.id})" class="text-slate-600 hover:text-rose-400 bg-transparent border-none cursor-pointer">×</button>
-                </div>
+    document.getElementById('lista-envelopes').innerHTML=f.envelopes.map(e=>`
+        <div class="rounded-xl p-3 flex items-center justify-between gap-2" style="background:var(--card2); border:1px solid var(--border2)">
+            <span class="text-sm text-slate-100 min-w-0 truncate cursor-pointer" onclick="renomearEnvelope(${e.id})">${e.emoji} ${escapeHTML(e.nome)}</span>
+            <div class="flex items-center gap-1 shrink-0 text-xs">
+                <span class="text-slate-500">limite R$</span>
+                <input type="number" step="0.01" value="${r2(e.limite).toFixed(2)}" onchange="editarLimite(${e.id},this.value)" class="w-20 text-right bg-transparent focus:outline-none font-bold text-slate-200">
+                <button onclick="removerEnvelope(${e.id})" class="text-slate-600 hover:text-rose-400 bg-transparent border-none cursor-pointer pl-1">×</button>
             </div>
-            <div class="w-full rounded-full h-1.5" style="background:rgba(255,255,255,.06)">
-                <div class="h-1.5 rounded-full transition-all" style="width:${perc}%; background:${cor}"></div>
-            </div>
-            <div class="flex justify-between text-[11px]">
-                <span class="text-slate-400">Gasto ${brl(e.gasto)}</span>
-                <span style="color:${estourou?'#fb7185':'#94a3b8'}">${estourou?'estourou '+brl(-disp):'sobra '+brl(disp)}</span>
-            </div>
-        </div>`;
-    }).join('') || '<p class="text-xs text-slate-500 italic">Nenhum envelope ainda.</p>';
-
-    // extrato
-    const ext=document.getElementById('lista-extrato');
-    if(f.movimentos.length===0)ext.innerHTML='<p class="text-xs text-slate-500 italic">Nenhum movimento neste mês.</p>';
-    else ext.innerHTML=f.movimentos.slice().reverse().map(m=>{
-        const c=contaPorId(m.contaId); const e=m.envelopeId?envPorId(m.envelopeId):null;
-        const ent=m.tipo==='entrada';
-        const sub=ent?(m.origem||''):(e?e.nome:'');
-        return `<div class="flex items-center justify-between p-2.5 rounded-lg text-sm" style="background:var(--card2); border:1px solid var(--border2)">
-            <div class="min-w-0">
-                <div class="text-slate-200 font-medium truncate">${escapeHTML(m.desc)}</div>
-                <div class="text-[10px] text-slate-500">${new Date(m.data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} · ${c?escapeHTML(c.nome):'—'}${sub?' · '+escapeHTML(sub):''}</div>
-            </div>
-            <div class="flex items-center gap-3 shrink-0">
-                <span class="font-bold ${ent?'text-emerald-400':'text-rose-400'}">${ent?'+':'−'} ${brl(m.valor)}</span>
-                <button onclick="estornarMov(${m.id})" title="Estornar" class="text-slate-600 hover:text-emerald-400 bg-transparent border-none cursor-pointer text-base">↩</button>
-            </div>
-        </div>`;
-    }).join('');
-
-    // histórico
-    const hist=document.getElementById('lista-historico');
-    if(f.historico.length===0)hist.innerHTML='<p class="text-xs text-slate-500 italic">Nenhum mês fechado ainda.</p>';
-    else hist.innerHTML=f.historico.map(h=>`
-        <div class="rounded-xl p-3.5 mb-2 space-y-1.5" style="background:var(--card2); border:1px solid var(--border2)">
-            <div class="flex items-center justify-between">
-                <span class="font-bold text-slate-100 text-sm">${nomeMes(h.mesRef)}</span>
-                <span class="text-xs font-black ${h.sobra>=0?'text-sky-400':'text-rose-400'}">${h.sobra>=0?'+':''}${brl(h.sobra)}</span>
-            </div>
-            <div class="flex gap-4 text-[11px]">
-                <span class="text-emerald-400">↗ ${brl(h.entrou)}</span>
-                <span class="text-rose-400">↘ ${brl(h.saiu)}</span>
-            </div>
-        </div>`).join('');
-
-    renderFixas(); renderDividas(); renderPlano(); renderColchao(); renderAlertaVenc();
+        </div>`).join('') || '<p class="text-xs text-slate-500 italic">Nenhuma categoria ainda.</p>';
+    renderFixas(); renderDividas(); renderColchao();
 }
 
 /* ── CONTAS FIXAS (lembrete mensal) ── */
@@ -1971,43 +1737,11 @@ function renderDividas(){
     const temCartaoAtivo=ds.some(d=>ehCartao(d)&&d.saldo>0);
     let txt='';
     if(emps.length)txt+=`<b style="color:#34d399">Ataque (juro maior 1º):</b> ${emps.map((d,i)=>`${i+1}. ${escapeHTML(d.nome)}`).join('  ›  ')}`;
-    else if(ds.length)txt+='<b style="color:#34d399">Empréstimos quitados! 🎉</b>';
+    else if(ds.some(d=>!ehCartao(d)))txt+='<b style="color:#34d399">Empréstimos quitados! 🎉</b>';
     if(temCartaoAtivo)txt+=`${emps.length?'<br>':''}<span style="color:#38bdf8">💳 Cartões são sem juros: pague a fatura cheia, não precisa adiantar.</span>`;
     document.getElementById('dividas-ordem').innerHTML=txt;
 }
 
-/* ── PLANO % + DIVISÃO ── */
-function editarPlano(){
-    const p=fin().plano;
-    miniModalInput(`% Custo de vida (atual ${p.vida}):`,'number',v=>{
-        miniModalInput(`% Colchão (atual ${p.colchao}):`,'number',co=>{
-            miniModalInput(`% Matar dívida (atual ${p.divida}):`,'number',di=>{
-                miniModalInput(`% Viver (atual ${p.viver}):`,'number',vi=>{
-                    p.vida=parseFloat(v)||0; p.colchao=parseFloat(co)||0; p.divida=parseFloat(di)||0; p.viver=parseFloat(vi)||0;
-                    const tot=p.vida+p.colchao+p.divida+p.viver;
-                    if(Math.round(tot)!==100)toast('Atenção: a soma deu '+tot+'%, não 100%.','aviso');
-                    renderFinancas(); salvar();
-                });
-            });
-        });
-    });
-}
-function renderPlano(){
-    const p=fin().plano; const cont=document.getElementById('plano-barras'); if(!cont)return;
-    const itens=[['Custo de vida',p.vida,'#38bdf8'],['Colchão',p.colchao,'#34d399'],['Matar dívida',p.divida,'#fb7185'],['Viver',p.viver,'#c084fc']];
-    cont.innerHTML=itens.map(([n,v,c])=>`<div class="flex items-center gap-2">
-        <span class="text-[11px] text-slate-400 w-24 shrink-0">${n}</span>
-        <div class="flex-1 rounded-full h-2" style="background:rgba(255,255,255,.06)"><div class="h-2 rounded-full" style="width:${v}%; background:${c}"></div></div>
-        <span class="text-[11px] font-bold w-9 text-right" style="color:${c}">${v}%</span>
-    </div>`).join('');
-}
-function calcularDivisao(){
-    const v=r2(parseFloat(document.getElementById('plano-recebi').value));
-    if(v<=0){toast('Informe o valor recebido.','aviso'); return;}
-    const p=fin().plano;
-    const linhas=[['💼 Custo de vida',p.vida,'#38bdf8'],['🛡️ Colchão',p.colchao,'#34d399'],['🎯 Matar dívida',p.divida,'#fb7185'],['🎉 Viver',p.viver,'#c084fc']];
-    document.getElementById('plano-resultado').innerHTML=linhas.map(([n,pct,c])=>`<div class="flex justify-between text-xs py-0.5"><span class="text-slate-300">${n} <span class="text-slate-500">(${pct}%)</span></span><span class="font-bold" style="color:${c}">${brl(v*pct/100)}</span></div>`).join('');
-}
 function salvarColchao(){fin().colchao.meta=r2(parseFloat(document.getElementById('colchao-meta').value)||0); renderColchao(); salvar();}
 function ajustarColchao(sinal){
     miniModalInput(sinal>0?'Quanto guardar no colchão? (R$)':'Quanto usar do colchão? (R$)','number',v=>{
@@ -2024,11 +1758,6 @@ function renderColchao(){
     const perc=co.meta>0?Math.min(100,Math.round((co.atual/co.meta)*100)):0;
     document.getElementById('colchao-barra').style.width=perc+'%';
     document.getElementById('colchao-barra').style.background=perc>=100?'#34d399':'#059669';
-    const fase=document.getElementById('plano-fase-txt');
-    if(fase){
-        const semDivida=fin().dividas.length>0 && fin().dividas.every(quitada);
-        fase.innerText=semDivida?'Fase 2 · juntando dinheiro 🎉':(co.meta>0&&co.atual>=co.meta?'Fase 1.5 · colchão pronto, ataque total à dívida':'Fase 1 · montando colchão e quitando');
-    }
 }
 
 /* ── ALERTA DE VENCIMENTOS ── */
@@ -2037,18 +1766,19 @@ function renderAlertaVenc(){
     const itens=[];
     // não pago neste mês: avisa se vence em até 5 dias ou já venceu.
     // já pago neste mês: avisa se o do mês que vem vence em até 5 dias (ex: dia 2, visto no dia 29).
-    const checar=(nome,valor,dia,pago)=>{
-        if(!pago){ const dd=diasAteVenc(dia); if(dd<=5)itens.push({nome,valor,dd,dia}); }
+    const checar=(nome,valor,dia,pago,acao)=>{
+        if(!pago){ const dd=diasAteVenc(dia); if(dd<=5)itens.push({nome,valor,dd,dia,acao}); }
         else { const dd=diasAteProxVenc(dia); if(dd<=5)itens.push({nome,valor,dd,dia,prox:true}); }
     };
-    fin().fixas.forEach(f=>checar(f.nome,f.valor,f.dia,f.pagoMes===mesRef()));
-    fin().dividas.forEach(d=>{ if(!quitada(d))checar(ehCartao(d)?('Fatura '+d.nome):('Parcela '+d.nome),compromissoMes(d),d.dia,d.pagoMes===mesRef()); });
+    fin().fixas.forEach(f=>checar(f.nome,f.valor,f.dia,f.pagoMes===mesRef(),`pagarFixa(${f.id})`));
+    fin().dividas.forEach(d=>{ if(!quitada(d))checar(ehCartao(d)?('Fatura '+d.nome):('Parcela '+d.nome),compromissoMes(d),d.dia,d.pagoMes===mesRef(),ehCartao(d)?`pagarFatura(${d.id})`:`pagarParcela(${d.id})`); });
     if(itens.length===0){box.style.display='none'; return;}
     itens.sort((a,b)=>a.dd-b.dd);
     document.getElementById('fin-alerta-lista').innerHTML=itens.map(i=>{
         const q=i.dd<0?'venceu dia '+i.dia:i.dd===0?'vence hoje':i.dd===1?'vence amanhã':'vence em '+i.dd+' dias';
         const qq=i.prox?q+' (próximo mês)':q;
-        return `<div class="flex justify-between text-xs"><span class="text-amber-200">${escapeHTML(i.nome)} — ${qq}</span><span class="font-bold text-amber-300">${brl(i.valor)}</span></div>`;
+        const cor=i.prox?'#94a3b8':i.dd<=0?'#fb7185':'#fbbf24';
+        return `<div class="flex items-center justify-between gap-2 p-2.5 rounded-lg text-xs" style="background:var(--card2); border:1px solid var(--border2)"><div class="min-w-0"><div class="text-slate-200 font-medium truncate">${escapeHTML(i.nome)}</div><div class="text-[10px]" style="color:${cor}">${qq}</div></div><div class="flex items-center gap-2 shrink-0"><b class="text-slate-100">${brl(i.valor)}</b>${i.acao?`<button onclick="${i.acao}" class="px-2.5 py-1 rounded-lg cursor-pointer text-[11px] font-semibold" style="background:rgba(52,211,153,.1); color:#34d399; border:1px solid rgba(52,211,153,.3)">Pagar</button>`:''}</div></div>`;
     }).join('');
     box.style.display='block';
 }
@@ -2579,8 +2309,7 @@ function renderNotif(){
     document.getElementById('notif-opcoes').innerHTML=
         linha('blocos','📅 Início dos blocos da rotina',`<select onchange="salvarOpcaoNotif('blocosAntes',this.value)" class="bg-transparent text-slate-300 focus:outline-none">${[0,5,10,15,30].map(m=>`<option value="${m}" ${n.blocosAntes==m?'selected':''} style="background:#091525">${m?m+' min antes':'na hora'}</option>`).join('')}</select>`)+
         linha('suplementos','💊 Remédio & suplementos',`se não marcou até <input type="time" value="${n.supHora}" onchange="salvarOpcaoNotif('supHora',this.value)" class="bg-transparent text-slate-300 focus:outline-none" style="width:4.6rem">`)+
-        linha('contas','🏦 Contas a vencer',`às <input type="time" value="${n.contasHora}" onchange="salvarOpcaoNotif('contasHora',this.value)" class="bg-transparent text-slate-300 focus:outline-none" style="width:4.6rem">`)+
-        linha('timer','⏱ Fim do Timer Foco','<span>com o app aberto</span>');
+        linha('contas','🏦 Contas a vencer',`às <input type="time" value="${n.contasHora}" onchange="salvarOpcaoNotif('contasHora',this.value)" class="bg-transparent text-slate-300 focus:outline-none" style="width:4.6rem">`);
 }
 
 /* ── avisos calculados a partir dos dados (mesma lógica do servidor) ── */
@@ -2632,7 +2361,6 @@ document.addEventListener('DOMContentLoaded',()=>{
     configurarHeader();
     carregar();
     renderTudo();
-    atualizarDisplayTimer();
     appCarregando=false;
     iniciarFirebase();
     // atualiza a linha do "agora" a cada minuto
