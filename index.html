@@ -1337,6 +1337,8 @@ function renderTudo(){renderTimeline(); renderHabitos(); seedSuplementos(); rend
 
 /* ═══════════ ASSISTENTE IA (Gemini via /api/ia) ═══════════ */
 let iaHist=[], iaPendentes=[], iaOcupado=false;
+// fora da Vercel (ex.: GitHub Pages) não existe /api: usa o endereço da Vercel
+const IA_URL=/\.vercel\.app$|^localhost$|^127\./.test(location.hostname)?'/api/ia':'https://pernosal-dashboard.vercel.app/api/ia';
 const IA_SUGESTOES=['O que falta hoje?','Quanto gastei esse mês?','Monta minha rotina de amanhã','Gastei 35 no mercado','Bebi 500ml de água'];
 function iaDataKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function iaAmanha(){const d=new Date(); d.setDate(d.getDate()+1); return iaDataKey(d);}
@@ -1394,9 +1396,9 @@ async function iaChamar(){
     if(!fbOk()||!usuarioAtual)throw new Error('Entre na sua conta (Conta & Backup) para usar o assistente.');
     if(!navigator.onLine)throw new Error('Sem internet agora.');
     const token=await usuarioAtual.getIdToken();
-    const r=await fetch('/api/ia',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({historico:iaHist,contexto:iaContexto()})});
+    const r=await fetch(IA_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({historico:iaHist,contexto:iaContexto()})});
     const d=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(d.erro||('Erro '+r.status));
+    if(!r.ok)throw new Error(d.erro||(r.status===404||r.status===405?'O servidor do assistente não respondeu (erro '+r.status+' em '+location.hostname+'). Abra pelo endereço pernosal-dashboard.vercel.app.':'Erro '+r.status));
     return d.parts||[];
 }
 // recebe a resposta do modelo: mostra o texto e transforma pedidos de ação em cartões de confirmação

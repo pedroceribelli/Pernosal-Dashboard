@@ -58,6 +58,15 @@ async function usuarioDoToken(token) {
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  // o app também roda pelo GitHub Pages: libera chamadas vindas de lá
+  const origem = req.headers.origin || '';
+  if (/^https:\/\/(pedroceribelli\.github\.io|[a-z0-9-]+\.vercel\.app)$/i.test(origem)) {
+    res.setHeader('Access-Control-Allow-Origin', origem);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  }
+  if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ erro: 'Use POST.' });
   const chave = process.env.GEMINI_API_KEY;
   if (!chave) return res.status(503).json({ erro: 'A chave do Gemini ainda não foi configurada na Vercel (GEMINI_API_KEY).' });
