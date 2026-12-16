@@ -730,6 +730,7 @@ let estado={
     suplementos:[],
     bannerDispensado:'',    // data em que o banner foi dispensado
     seeds:{},               // quais listas já receberam os exemplos iniciais
+    ia:{hist:[]},           // conversa com o assistente (formato do Gemini), sincroniza junto
     notif:{blocos:true,blocosAntes:0,suplementos:true,supHora:'09:00',contas:true,contasHora:'08:00',contasDias:3,timer:true}
 };
 let appCarregando=true, editandoBlocoId=null, modeloSugeridoId=null;
@@ -816,7 +817,7 @@ function mudarAba(id){
     if(id==='modelos'){renderModelos(); renderGridSemana();}
     if(id==='financas'){finSeed(); renderFinancas();}
     if(id==='saude'){seedSaude(); renderSaude();}
-    if(id==='ia'){iaBoasVindas(); setTimeout(()=>document.getElementById('ia-input').focus(),150);}
+    if(id==='ia'){iaAbrir(); setTimeout(()=>document.getElementById('ia-input').focus(),150);}
     if(id==='config'){const n=document.getElementById('config-nome'); if(n)n.value=estado.nome||''; renderDescartado(); renderNotif();}
     const fab=document.querySelector('.fab'); if(fab)fab.style.display=(id==='hoje')?'':'none';
     window.scrollTo({top:0,behavior:'smooth'});
@@ -1322,6 +1323,7 @@ function aplicarDados(d){
         if(!estado.financas.plano)estado.financas.plano={vida:50,colchao:15,divida:25,viver:10,fase:1};
         estado.saude=Object.assign({treinos:{},treinoFeito:{},refeicoes:[],refeicaoFeita:{},metas:{kcal:0,prot:0},aguaMeta:3000,agua:{},peso:[]},d.saude||{});
         estado.seeds=d.seeds||{};
+        estado.ia=(d.ia&&Array.isArray(d.ia.hist))?d.ia:{hist:[]};
         estado.notif=Object.assign({blocos:true,blocosAntes:0,suplementos:true,supHora:'09:00',contas:true,contasHora:'08:00',contasDias:3,timer:true},d.notif||{});
         prunarDias();
     }
@@ -1383,14 +1385,47 @@ function iaBolha(txt,tipo){
     document.getElementById('ia-msgs').appendChild(el); iaRolar(); return el;
 }
 function iaBoasVindas(){
-    const box=document.getElementById('ia-msgs'); if(!box||box.childElementCount)return;
+    const box=document.getElementById('ia-msgs');
     iaBolha('Oi'+(estado.nome?', '+estado.nome:'')+'! Posso responder sobre sua rotina, finanças e saúde, e também criar pendências, lançar gastos ou montar sua rotina. Tente:','ia');
     const s=document.createElement('div');
     s.innerHTML=IA_SUGESTOES.map(t=>`<span class="ia-sug">${escapeHTML(t)}</span>`).join('');
     s.querySelectorAll('.ia-sug').forEach(b=>b.addEventListener('click',()=>{document.getElementById('ia-input').value=b.textContent; iaEnviar();}));
     box.appendChild(s);
 }
-function iaLimpar(){iaHist=[]; iaPendentes=[]; document.getElementById('ia-msgs').innerHTML=''; iaBoasVindas();}
+function iaTextoDe(parts){return parts.filter(p=>p.text&&!p.thought).map(p=>p.text).join('').trim();}
+// mostra a conversa salva (ao abrir a aba)
+function iaAbrir(){
+    const box=document.getElementById('ia-msgs'); if(!box||box.childElementCount)return;
+    iaHist=(estado.ia&&estado.ia.hist)||[]; iaPendentes=[];
+    iaBoasVindas();
+    iaHist.forEach((c,i)=>{
+        if(c.role==='user'){const t=iaTextoDe(c.parts); if(t)iaBolha(t,'eu'); return;}
+        const t=iaTextoDe(c.parts); if(t)iaBolha(t,'ia');
+        const calls=c.parts.filter(p=>p.functionCall).map(p=>p.functionCall); if(!calls.length)return;
+        const prox=iaHist[i+1], resps=prox?prox.parts.filter(p=>p.functionResponse).map(p=>p.functionResponse):null;
+        calls.forEach((fc,j)=>{
+            const a={nome:fc.name,args:fc.args||{},id:fc.id,resultado:null};
+            if(!resps){iaPendentes.push(a); iaCartaoAcao(a); return;} // ainda sem resposta: botões ativos
+            const r=(resps.find(x=>fc.id&&x.id===fc.id)||resps[j]||{}).response||{}; const res=String(r.resultado||'');
+            const el=document.createElement('div'); el.className='ia-acao';
+            const label=res==='feito'?'✓ Feito':res.startsWith('erro')?'Não deu: '+res.replace(/^erro: /,''):res.startsWith('ignorado')?'Ignorado':'Cancelado';
+            el.innerHTML=`<div>${escapeHTML(iaDescreverAcao(a))}</div><div class="text-[11px] mt-1.5" style="color:${res==='feito'?'#34d399':'#94a3b8'}">${escapeHTML(label)}</div>`;
+            box.appendChild(el);
+        });
+    });
+    iaRolar();
+}
+// guarda a conversa nos dados do app (vai pra nuvem junto); mantém só as últimas mensagens
+function iaGuardar(){
+    let h=iaHist.slice(-40);
+    const inicioOk=c=>c.role==='user'&&c.parts.some(p=>p.text)&&!c.parts.some(p=>p.functionResponse);
+    while(h.length&&(!inicioOk(h[0])||JSON.stringify(h).length>100000))h.shift();
+    iaHist=h; estado.ia={hist:h}; salvar();
+}
+function iaLimpar(){
+    const limpar=()=>{iaHist=[]; iaPendentes=[]; iaGuardar(); document.getElementById('ia-msgs').innerHTML=''; iaAbrir();};
+    if(iaHist.length)miniModalConfirmar('Apagar esta conversa e começar outra?',limpar); else limpar();
+}
 function iaSetOcupado(v){iaOcupado=v; const b=document.getElementById('ia-btn'); b.disabled=v; b.innerHTML=v?'<span class="fa-spin">⏳</span>':'Enviar';}
 async function iaChamar(){
     if(!fbOk()||!usuarioAtual)throw new Error('Entre na sua conta (Conta & Backup) para usar o assistente.');
@@ -1410,6 +1445,7 @@ function iaReceber(parts){
     const chamadas=parts.filter(p=>p.functionCall).map(p=>p.functionCall);
     iaPendentes=chamadas.map(c=>({nome:c.name,args:c.args||{},id:c.id,resultado:null}));
     iaPendentes.forEach(iaCartaoAcao);
+    iaGuardar();
 }
 function iaDescreverAcao(a){
     const g=a.args, cat=CAT[g.categoria]||CAT.pessoal;
@@ -1488,11 +1524,11 @@ function iaRespostasAcoes(){
 async function iaResponderAcoes(pedirResposta){
     const parts=iaRespostasAcoes(); if(!parts.length)return;
     iaHist.push({role:'user',parts});
-    if(!pedirResposta)return;
+    if(!pedirResposta){iaGuardar(); return;}
     iaSetOcupado(true);
     try{ const p=await iaChamar(); const txt=p.filter(x=>x.text&&!x.thought).map(x=>x.text).join('').trim(); if(p.some(x=>x.functionCall)||txt)iaReceber(p); else iaHist.push({role:'model',parts:[{text:'Ok.'}]}); }
     catch(e){ iaHist.push({role:'model',parts:[{text:'Ok.'}]}); }
-    finally{ iaSetOcupado(false); }
+    finally{ iaGuardar(); iaSetOcupado(false); }
 }
 async function iaEnviar(){
     const inp=document.getElementById('ia-input'); const t=inp.value.trim();
@@ -1505,7 +1541,7 @@ async function iaEnviar(){
     iaHist.push({role:'user',parts:pend.concat([{text:t}])});
     iaSetOcupado(true);
     try{ iaReceber(await iaChamar()); }
-    catch(e){ iaHist.pop(); iaBolha(e.message||'Algo deu errado.','erro'); }
+    catch(e){ iaHist.pop(); if(pend.length){iaHist.push({role:'user',parts:pend},{role:'model',parts:[{text:'Ok.'}]}); iaGuardar();} iaBolha(e.message||'Algo deu errado.','erro'); }
     finally{ iaSetOcupado(false); }
 }
 
